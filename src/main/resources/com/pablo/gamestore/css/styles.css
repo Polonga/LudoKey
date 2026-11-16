@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Game License Manager - Hoja de Estilos JavaFX (Tema Oscuro Gamer)
+   ========================================================================== */
+
+.root {
+    -fx-font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    -fx-background-color: #121418;
+    -fx-text-fill: #ecf0f1;
+}
+
+/* Encabezados y Textos */
+.title-label {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+
+.subtitle-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #95a5a6;
+}
+
+.section-header {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3498db;
+}
+
+/* Barra Superior de Navegación */
+.navbar {
+    -fx-background-color: #1b1e24;
+    -fx-padding: 12px 24px;
+    -fx-border-color: #2c3e50;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.user-badge {
+    -fx-background-color: #2c3e50;
+    -fx-text-fill: #ecf0f1;
+    -fx-padding: 6px 12px;
+    -fx-background-radius: 16px;
+    -fx-font-weight: bold;
+}
+
+.points-badge {
+    -fx-background-color: #f39c12;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 6px 12px;
+    -fx-background-radius: 16px;
+    -fx-font-weight: bold;
+}
+
+/* Tarjetas de Videojuegos (Tienda) */
+.game-card {
+    -fx-background-color: #1e222a;
+    -fx-background-radius: 8px;
+    -fx-border-color: #2c3e50;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0, 0, 2);
+}
+
+.game-card:hover {
+    -fx-border-color: #3498db;
+    -fx-effect: dropshadow(gaussian, rgba(52,152,219,0.3), 12, 0, 0, 4);
+}
+
+.game-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+
+.genre-tag {
+    -fx-background-color: #2c3e50;
+    -fx-text-fill: #bdc3c7;
+    -fx-font-size: 11px;
+    -fx-padding: 2px 8px;
+    -fx-background-radius: 4px;
+}
+
+.pegi-badge {
+    -fx-background-color: #e74c3c;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+
+.game-synopsis {
+    -fx-font-size: 12px;
+    -fx-text-fill: #95a5a6;
+    -fx-wrap-text: true;
+}
+
+.price-tag {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2ecc71;
+}
+
+.rent-tag {
+    -fx-font-size: 12px;
+    -fx-text-fill: #3498db;
+}
+
+/* Semáforo de Estado en Biblioteca (RNF-06) */
+.semaforo-verde {
+    -fx-background-color: #27ae60;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 12px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+.semaforo-naranja {
+    -fx-background-color: #d35400;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 12px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+.semaforo-rojo {
+    -fx-background-color: #c0392b;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 12px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+.semaforo-gris {
+    -fx-background-color: #7f8c8d;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 12px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+/* Botones de Acción */
+.button {
+    -fx-cursor: hand;
+    -fx-padding: 8px 16px;
+    -fx-background-radius: 6px;
+    -fx-font-weight: bold;
+}
+
+.btn-primary {
+    -fx-background-color: #2980b9;
+    -fx-text-fill: #ffffff;
+}
+.btn-primary:hover {
+    -fx-background-color: #3498db;
+}
+
+.btn-success {
+    -fx-background-color: #27ae60;
+    -fx-text-fill: #ffffff;
+}
+.btn-success:hover {
+    -fx-background-color: #2ecc71;
+}
+
+.btn-warning {
+    -fx-background-color: #d35400;
+    -fx-text-fill: #ffffff;
+}
+.btn-warning:hover {
+    -fx-background-color: #e67e22;
+}
+
+.btn-danger {
+    -fx-background-color: #c0392b;
+    -fx-text-fill: #ffffff;
+}
+.btn-danger:hover {
+    -fx-background-color: #e74c3c;
+}
+
+.btn-ia {
+    -fx-background-color: linear-gradient(to right, #8e44ad, #3498db);
+    -fx-text-fill: #ffffff;
+}
+.btn-ia:hover {
+    -fx-background-color: linear-gradient(to right, #9b59b6, #2980b9);
+}
+
+.btn-secondary {
+    -fx-background-color: #34495e;
+    -fx-text-fill: #ecf0f1;
+}
+.btn-secondary:hover {
+    -fx-background-color: #4b6584;
+}
+
+/* Campos de Texto y Formularios */
+.text-field, .password-field, .text-area, .combo-box {
+    -fx-background-color: #1b1e24;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #34495e;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 12px;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused {
+    -fx-border-color: #3498db;
+}
+
+/* Tablas y Listas */
+.table-view {
+    -fx-background-color: #1b1e24;
+    -fx-border-color: #2c3e50;
+    -fx-border-radius: 6px;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #2c3e50;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell {
+    -fx-background-color: #1b1e24;
+    -fx-border-color: #242930;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.table-row-cell:filled:hover {
+    -fx-background-color: #2c3e50;
+}
+
+.table-row-cell:filled:selected {
+    -fx-background-color: #2980b9;
+}
+
+.table-cell {
+    -fx-text-fill: #ecf0f1;
+    -fx-padding: 8px;
+}
+
+/* Paneles de Contenedor */
+.card-panel {
+    -fx-background-color: #1b1e24;
+    -fx-background-radius: 8px;
+    -fx-border-color: #2c3e50;
+    -fx-border-radius: 8px;
+    -fx-padding: 20px;
+}

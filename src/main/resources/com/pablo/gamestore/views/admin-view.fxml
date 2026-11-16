@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.pablo.gamestore.controller.AdminController"
+      style="-fx-background-color: #121418;" prefWidth="1100.0" prefHeight="720.0">
+
+    <!-- Barra Superior -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="navbar">
+        <Label text="PANEL DE ADMINISTRACIÓN" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e67e22;" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label text="Rol: ADMINISTRADOR" styleClass="user-badge" style="-fx-background-color: #d35400;" />
+        <Button text="Cerrar Sesión" onAction="#handleLogout" styleClass="btn-secondary" />
+    </HBox>
+
+    <VBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="10.0" right="24.0" bottom="20.0" left="24.0" />
+        </padding>
+
+        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="card-panel">
+            <!-- Pestaña 1: Alta Asistida con IA -->
+            <Tab text="Alta de Videojuego (Asistida por IA)">
+                <VBox spacing="14.0">
+                    <padding>
+                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+                    </padding>
+
+                    <Label text="Catalogación Técnica Inteligente (RF-01, RF-03, CU-02)" styleClass="section-header" />
+
+                    <HBox spacing="12.0" alignment="CENTER_LEFT">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label text="Título del Videojuego:" style="-fx-font-weight: bold;" />
+                            <TextField fx:id="txtTitulo" promptText="Introduce el nombre del juego (ej. 'Final Fantasy XVI')..." />
+                        </VBox>
+                        <VBox alignment="BOTTOM_LEFT">
+                            <Button fx:id="btnIaAutocompletar" text="✨ Autocompletar con IA (Gemini)" onAction="#handleAutocompletarIa" styleClass="btn-ia" />
+                        </VBox>
+                        <ProgressIndicator fx:id="progressIa" prefWidth="25.0" prefHeight="25.0" visible="false" />
+                    </HBox>
+
+                    <HBox spacing="16.0">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label text="Género Principal:" style="-fx-font-weight: bold;" />
+                            <TextField fx:id="txtGenero" promptText="Ej. RPG, Acción, Carreras..." />
+                        </VBox>
+
+                        <VBox spacing="4.0" prefWidth="180.0">
+                            <Label text="Clasificación PEGI:" style="-fx-font-weight: bold;" />
+                            <Spinner fx:id="spPegi" prefWidth="180.0" />
+                        </VBox>
+                    </HBox>
+
+                    <VBox spacing="4.0">
+                        <Label text="Sinopsis Comercial:" style="-fx-font-weight: bold;" />
+                        <TextArea fx:id="txtSinopsis" prefRowCount="3" promptText="Descripción comercial del título..." wrapText="true" />
+                    </VBox>
+
+                    <HBox spacing="16.0">
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label text="Precio Compra Definitiva (€):" style="-fx-font-weight: bold;" />
+                            <TextField fx:id="txtPrecioVenta" promptText="Ej. 49.99" />
+                        </VBox>
+
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                            <Label text="Tarifa Alquiler Semanal (€):" style="-fx-font-weight: bold;" />
+                            <TextField fx:id="txtPrecioAlquiler" promptText="Ej. 5.00" />
+                        </VBox>
+                    </HBox>
+
+                    <HBox alignment="CENTER_RIGHT" spacing="12.0">
+                        <Button text="Limpiar Formulario" onAction="#handleLimpiarFormulario" styleClass="btn-secondary" />
+                        <Button text="Guardar Videojuego en Catálogo" onAction="#handleGuardarJuego" styleClass="btn-success" />
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <!-- Pestaña 2: Inyección de Lotes de Claves -->
+            <Tab text="Inyección de Claves Digitales">
+                <VBox spacing="14.0">
+                    <padding>
+                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+                    </padding>
+
+                    <Label text="Carga de Lotes de Activación (RF-02, RN-04)" styleClass="section-header" />
+
+                    <VBox spacing="6.0">
+                        <Label text="Selecciona el Videojuego:" style="-fx-font-weight: bold;" />
+                        <ComboBox fx:id="cbJuegosClaves" prefWidth="400.0" promptText="Selecciona un juego..." />
+                    </VBox>
+
+                    <VBox spacing="6.0" VBox.vgrow="ALWAYS">
+                        <Label text="Códigos de activación (uno por línea o separados por salto):" style="-fx-font-weight: bold;" />
+                        <TextArea fx:id="txtLoteClaves" promptText="ABCD-1111-WXYZ&#10;ABCD-2222-WXYZ&#10;ABCD-3333-WXYZ" VBox.vgrow="ALWAYS" />
+                        <Label text="Nota: Si existen reservas pendientes en cola FIFO (RN-04) para este juego, las nuevas claves se asignarán prioritariamente."
+                               style="-fx-font-size: 11px; -fx-text-fill: #f39c12;" />
+                    </VBox>
+
+                    <HBox alignment="CENTER_RIGHT">
+                        <Button text="Inyectar Claves al Almacén" onAction="#handleInyectarClaves" styleClass="btn-primary" />
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <!-- Pestaña 3: Supervisión de Catálogo y Reservas -->
+            <Tab text="Catálogo y Colas FIFO">
+                <VBox spacing="12.0">
+                    <padding>
+                        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0" />
+                    </padding>
+
+                    <HBox alignment="CENTER_LEFT" spacing="12.0">
+                        <Label text="Títulos en Catálogo:" style="-fx-font-weight: bold; -fx-text-fill: #ffffff;" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button text="Dar de Baja Lógica" onAction="#handleBajaLogica" styleClass="btn-danger" />
+                        <Button text="Actualizar Lista" onAction="#handleRefrescarTabla" styleClass="btn-secondary" />
+                    </HBox>
+
+                    <TableView fx:id="tableJuegos" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colId" text="ID" prefWidth="50.0" />
+                            <TableColumn fx:id="colTitulo" text="Título" prefWidth="240.0" />
+                            <TableColumn fx:id="colGenero" text="Género" prefWidth="120.0" />
+                            <TableColumn fx:id="colPegi" text="PEGI" prefWidth="60.0" />
+                            <TableColumn fx:id="colPrecioVenta" text="Venta (€)" prefWidth="90.0" />
+                            <TableColumn fx:id="colPrecioAlq" text="Alq/sem (€)" prefWidth="90.0" />
+                            <TableColumn fx:id="colStock" text="Claves Libres" prefWidth="110.0" />
+                            <TableColumn fx:id="colActivo" text="Activo" prefWidth="80.0" />
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </VBox>
+</VBox>

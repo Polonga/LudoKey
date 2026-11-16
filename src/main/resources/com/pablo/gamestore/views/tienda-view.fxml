@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.pablo.gamestore.controller.TiendaController"
+      style="-fx-background-color: #121418;" prefWidth="1150.0" prefHeight="750.0">
+
+    <!-- Barra Superior de Navegación -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="navbar">
+        <Label text="GAME LICENSE STORE" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #3498db;" />
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <Label fx:id="lblUsuario" text="Usuario: pablo" styleClass="user-badge" />
+        <Label fx:id="lblPuntos" text="Puntos: 0 pts" styleClass="points-badge" />
+
+        <Button text="Mi Biblioteca" onAction="#handleIrBiblioteca" styleClass="btn-primary" />
+        <Button text="Cerrar Sesión" onAction="#handleLogout" styleClass="btn-secondary" />
+    </HBox>
+
+    <!-- Contenedor Principal -->
+    <VBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="10.0" right="24.0" bottom="20.0" left="24.0" />
+        </padding>
+
+        <!-- Barra de Búsqueda Semántica con IA y Filtros Tradicionales -->
+        <HBox spacing="12.0" alignment="CENTER_LEFT" styleClass="card-panel" style="-fx-padding: 12px 18px;">
+            <TextField fx:id="txtBusqueda" promptText="Describe lo que buscas (ej. 'un juego de rol relajante') o escribe el título..."
+                       HBox.hgrow="ALWAYS" style="-fx-font-size: 13px;" />
+
+            <Button fx:id="btnBuscarIa" text="Recomendar con IA" onAction="#handleBuscarIA" styleClass="btn-ia" />
+            <Button text="Buscar Texto" onAction="#handleBuscarTexto" styleClass="btn-primary" />
+
+            <Separator orientation="VERTICAL" />
+
+            <Label text="Género:" style="-fx-text-fill: #bdc3c7; -fx-font-weight: bold;" />
+            <ComboBox fx:id="cbGenero" prefWidth="150.0" promptText="Todos" onAction="#handleFiltrarGenero" />
+
+            <Button text="Restablecer" onAction="#handleResetCatalogo" styleClass="btn-secondary" />
+        </HBox>
+
+        <!-- Etiqueta de Estado de Búsqueda -->
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label fx:id="lblEstadoFiltro" text="Mostrando catálogo completo disponible" styleClass="subtitle-label" />
+            <ProgressIndicator fx:id="progressIa" prefWidth="20.0" prefHeight="20.0" visible="false" />
+        </HBox>
+
+        <!-- Catálogo de Videojuegos en Cuadrícula -->
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                    style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
+            <FlowPane fx:id="flowCatalogo" hgap="20.0" vgap="20.0" style="-fx-background-color: transparent;">
+                <padding>
+                    <Insets top="6.0" right="6.0" bottom="16.0" left="6.0" />
+                </padding>
+            </FlowPane>
+        </ScrollPane>
+    </VBox>
+</VBox>

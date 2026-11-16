@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.pablo.gamestore.controller.BibliotecaController"
+      style="-fx-background-color: #121418;" prefWidth="1150.0" prefHeight="750.0">
+
+    <!-- Barra Superior -->
+    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="navbar">
+        <Label text="MI BIBLIOTECA" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #3498db;" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="lblUsuario" text="Usuario: pablo" styleClass="user-badge" />
+        <Label fx:id="lblPuntos" text="Puntos: 0 pts" styleClass="points-badge" />
+        <Button text="Volver a la Tienda" onAction="#handleVolverTienda" styleClass="btn-primary" />
+        <Button text="Cerrar Sesión" onAction="#handleLogout" styleClass="btn-secondary" />
+    </HBox>
+
+    <VBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="10.0" right="24.0" bottom="20.0" left="24.0" />
+        </padding>
+
+        <!-- Panel de Leyenda del Semáforo (RNF-06) -->
+        <HBox spacing="18.0" alignment="CENTER_LEFT" styleClass="card-panel" style="-fx-padding: 10px 16px;">
+            <Label text="Código de Semáforo (RNF-06):" style="-fx-font-weight: bold; -fx-text-fill: #ecf0f1;" />
+            <Label text="VERDE: Permanente o &gt;2 días" styleClass="semaforo-verde" />
+            <Label text="NARANJA: Vence en ≤2 días" styleClass="semaforo-naranja" />
+            <Label text="ROJO: Demora en cortesía (1,50 €/día)" styleClass="semaforo-rojo" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button text="Actualizar Vencimientos" onAction="#handleActualizarVencimientos" styleClass="btn-secondary" />
+        </HBox>
+
+        <!-- Lista / Tarjetas de Juegos de la Biblioteca -->
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                    style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
+            <VBox fx:id="vboxItems" spacing="12.0" style="-fx-background-color: transparent;">
+                <padding>
+                    <Insets top="4.0" right="4.0" bottom="12.0" left="4.0" />
+                </padding>
+            </VBox>
+        </ScrollPane>
+    </VBox>
+</VBox>
