@@ -88,6 +88,7 @@ c:\Users\PC04\Desktop\2.DAM\Modulos\Optativa (IA)\Entregable 2\
 │
 ├── .env.example                              # Plantilla de credenciales segura
 ├── .gitignore                                # Exclusiones de Git (evita subir .class, .env, etc.)
+├── ejecutar.bat                              # Script de arranque en un clic para Windows
 ├── pom.xml                                   # Configuración de dependencias Maven y Java 21
 └── README.md                                 # Documento de presentación del proyecto
 ```
@@ -195,3 +196,20 @@ c:\Users\PC04\Desktop\2.DAM\Modulos\Optativa (IA)\Entregable 2\
   * Tabla exigida por el apartado 4 del PDF del Entregable 2 con las intervenciones de estructuración (3.1), persistencia (3.2), servicios (3.3) e interfaz (3.2/3.3).
 * **Guía de Ejecución y Presentación:** `README.md`
   * Presenta la descripción del sistema, prerrequisitos (Java 21, Maven), variables de entorno e instrucciones para ejecutar tanto por consola como en VS Code.
+
+---
+
+## 9. Cómo Iniciar y Ver la Aplicación en Pantalla
+
+Existen dos formas directas y sencillas de arrancar la aplicación:
+
+### Método A: Desde Visual Studio Code (Recomendado)
+1. Abre el archivo `Launcher.java` ubicado en `src/main/java/com/pablo/gamestore/Launcher.java`.
+2. Pulsa en el botón **"Run"** (flecha de Play) que aparece en la esquina superior derecha del editor, o pulsa la tecla **`F5`** (o `Ctrl + F5` para ejecutar sin depurar).
+3. Se abrirá de inmediato la ventana gráfica del **Login** con los estilos visuales oscuros.
+
+### Método B: Doble clic en Windows o Terminal
+1. En la carpeta raíz del proyecto encontrarás el archivo `ejecutar.bat`.
+2. Haz **doble clic en `ejecutar.bat`** (o escribe `mvn javafx:run` en la terminal).
+3. El script compilará el proyecto y levantará la ventana JavaFX.
+

@@ -3,10 +3,15 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Ejecutar Aplicación (JavaFX)",
+            "name": "Ejecutar Game License Manager (F5)",
             "request": "launch",
-            "mainClass": "com.pablo.gamestore.App",
-            "vmArgs": "--module-path ${env:PATH_TO_FX} --add-modules javafx.controls,javafx.fxml"
+            "mainClass": "com.pablo.gamestore.Launcher"
+        },
+        {
+            "type": "java",
+            "name": "Ejecutar App (con módulos)",
+            "request": "launch",
+            "mainClass": "com.pablo.gamestore.App"
         }
     ]
 }
