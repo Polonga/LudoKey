@@ -27,7 +27,7 @@ El sistema se basa en dos modalidades comerciales complementarias:
 
 * **Lenguaje:** Java 21 (LTS).
 * **Interfaz Gráfica:** JavaFX 21 + Scene Builder (FXML y CSS).
-* **Persistencia y BBDD:** MySQL 8.x con JDBC directo y pool de conexiones de alto rendimiento **HikariCP** (con soporte SQLite para pruebas locales).
+* **Persistencia y BBDD:** MySQL 8.x con JDBC directo y pool de conexiones de alto rendimiento **HikariCP** (con fallback automático a **H2 embebido** en modo MySQL para ejecución local sin servidor).
 * **Seguridad:** Cifrado unidireccional de contraseñas con **BCrypt** (jBCrypt).
 * **Inteligencia Artificial:** API REST de Google Gemini vía `java.net.http.HttpClient` asíncrono con control de *timeout* (4s).
 * **Gestión de Dependencias y Construcción:** Apache Maven.
@@ -56,7 +56,7 @@ src/main/java/com/pablo/gamestore/
 ### Prerrequisitos:
 * **JDK 21** o superior instalado y configurado en el `PATH` (`JAVA_HOME`).
 * **Maven 3.8+** (o ejecutar a través de VS Code / IntelliJ IDEA).
-* Servidor **MySQL 8.x** activo (o utilizar el modo local SQLite).
+* Servidor **MySQL 8.x** activo (o utilizar la base de datos embebida H2 automática).
 
 ### Configuración de credenciales:
 Copiar el archivo `.env.example` a `.env` y configurar las credenciales correspondientes:
