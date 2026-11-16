@@ -12,7 +12,8 @@ Este documento registra de forma cronológica y crítica las intervenciones más
 
 | Nº | Tarea | Herramienta IA | Objetivo | Resultado y decisión |
 |:--:|:------|:--------------|:---------|:---------------------|
-| 1 | Estructuración inicial y configuración de entorno | Antigravity (Gemini 3.8) | Configurar el esqueleto base del proyecto Java 21, `pom.xml` con JavaFX/HikariCP y perfil para VS Code. | La IA propuso la inclusión de HikariCP y soporte desacoplado para SQLite/MySQL. Se aceptó la propuesta adaptando las dependencias exactas y asegurando compatibilidad con Java 21 y VS Code (`launch.json`). |
+| 1 | Estructuración inicial y configuración de entorno (Apartado 3.1) | Antigravity (Gemini 3.8) | Configurar el esqueleto base del proyecto Java 21, `pom.xml` con JavaFX/HikariCP y perfil para VS Code. | La IA propuso la inclusión de HikariCP y soporte desacoplado para SQLite/MySQL. Se aceptó la propuesta adaptando las dependencias exactas y asegurando compatibilidad con Java 21 y VS Code (`launch.json`). |
+| 2 | Persistencia, esquema DDL y DAOs con transacciones (Apartado 3.2) | Antigravity (Gemini 3.8) | Generar el esquema SQL normalizado (`schema.sql`, `data.sql`), entidades POJO y DAOs con JDBC puro y control transaccional explícito. | Se aceptó la estructura del modelo normalizado (8 tablas, incluyendo entidad satélite `alquiler_detalles` 1:1). Se mejoró la propuesta incorporando en `DatabaseConnection` conmutación resiliente automática a H2 embebido en modo MySQL si el servidor local está inactivo, garantizando portabilidad absoluta en la evaluación. |
 
 ---
 
