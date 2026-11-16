@@ -1,0 +1,8 @@
+{
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.compile.nullAnalysis.mode": "automatic",
+    "files.encoding": "utf-8",
+    "java.project.sourcePaths": [
+        "src/main/java"
+    ]
+}

@@ -1,0 +1,29 @@
+# Compilados y artefactos de construcción
+target/
+*.class
+
+# Entornos de desarrollo y editores
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Logs y volcados
+*.log
+hs_err_pid*
+
+# Variables de entorno y credenciales sensibles
+.env
+*.env
+application-secrets.properties
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
