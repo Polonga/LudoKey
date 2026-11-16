@@ -11,9 +11,10 @@
 ```
 c:\Users\PC04\Desktop\2.DAM\Modulos\Optativa (IA)\Entregable 2\
 │
-├── .vscode/                                  # Configuración para Visual Studio Code
+├── .vscode/                                  # Configuración para el entorno Antigravity IDE
 │   ├── settings.json                         # Codificación UTF-8 y rutas de código fuente
-│   └── launch.json                           # Perfil F5 para ejecutar la app JavaFX con un clic
+│   ├── extensions.json                       # Extensiones de Java para Antigravity IDE
+│   └── launch.json                           # Perfil F5 para ejecutar la app en Antigravity IDE
 │
 ├── docs/                                     # Documentación formal de la entrega
 │   ├── REGISTRO_IA.md                        # Tabla formal de uso crítico de IA (Sección 4 del PDF)
@@ -201,15 +202,18 @@ c:\Users\PC04\Desktop\2.DAM\Modulos\Optativa (IA)\Entregable 2\
 
 ## 9. Cómo Iniciar y Ver la Aplicación en Pantalla
 
-Existen dos formas directas y sencillas de arrancar la aplicación:
+Existen dos formas directas y sencillas de arrancar la aplicación en Antigravity IDE:
 
-### Método A: Desde Visual Studio Code (Recomendado)
+### Método A: Terminal integrada de Antigravity IDE (Directo y sin esperas)
+1. En el menú superior de Antigravity IDE, abre **Terminal** -> **New Terminal** (o pulsa Ctrl + `).
+2. Escribe:
+   ```powershell
+   .\ejecutar.bat
+   ```
+3. Pulsa Enter. Se abrirá inmediatamente la ventana gráfica del programa.
+
+### Método B: Ejecutar con F5 en Antigravity IDE
 1. Abre el archivo `Launcher.java` ubicado en `src/main/java/com/pablo/gamestore/Launcher.java`.
-2. Pulsa en el botón **"Run"** (flecha de Play) que aparece en la esquina superior derecha del editor, o pulsa la tecla **`F5`** (o `Ctrl + F5` para ejecutar sin depurar).
-3. Se abrirá de inmediato la ventana gráfica del **Login** con los estilos visuales oscuros.
-
-### Método B: Doble clic en Windows o Terminal
-1. En la carpeta raíz del proyecto encontrarás el archivo `ejecutar.bat`.
-2. Haz **doble clic en `ejecutar.bat`** (o escribe `mvn javafx:run` en la terminal).
-3. El script compilará el proyecto y levantará la ventana JavaFX.
+2. Pulsa en el botón **"Run"** que aparece encima de `main` o pulsa la tecla **`F5`**.
+3. Se abrirá la ventana gráfica del **Login** con el tema oscuro.
 

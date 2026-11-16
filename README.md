@@ -71,7 +71,10 @@ mvn clean compile
 mvn javafx:run
 ```
 
-### Ejecución en Visual Studio Code:
-1. Abrir la carpeta raíz del proyecto en VS Code.
-2. Asegurarse de tener instalado el *Extension Pack for Java*.
-3. Acceder a la pestaña **Run and Debug** (`Ctrl + Shift + D`) y seleccionar **"Ejecutar Aplicación (JavaFX)"**.
+### Ejecución en Antigravity IDE:
+1. Abrir la carpeta raíz del proyecto en Antigravity IDE.
+2. Abrir la terminal integrada (`Terminal -> New Terminal`) y ejecutar:
+   ```powershell
+   .\ejecutar.bat
+   ```
+3. O pulsar `F5` / `Run` en `Launcher.java`.
