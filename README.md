@@ -77,3 +77,5 @@ Las cuentas nuevas que se registren deben usar una **contraseña fuerte**: 8 car
 | [docs/REFACTORIZACION_Y_OPTIMIZACION.md](docs/REFACTORIZACION_Y_OPTIMIZACION.md) | Las 3 refactorizaciones y las 3 optimizaciones, con el código antes y después |
 | [docs/GUIA_Y_MAPA_DEL_PROYECTO.md](docs/GUIA_Y_MAPA_DEL_PROYECTO.md) | Dónde está cada requisito, regla y componente |
 | [docs/modelo-datos/](docs/modelo-datos/) | Diagrama entidad-relación y esquema físico |
+| [docs/01-analisis-y-requisitos.md](docs/01-analisis-y-requisitos.md) | Entrega anterior (Proyecto Integral I): documento de análisis y diseño v1.0 |
+| [docs/02-registro-ia.md](docs/02-registro-ia.md) | Entrega anterior (Proyecto Integral I): registro y evaluación crítica del uso de IA |
