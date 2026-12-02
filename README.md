@@ -37,8 +37,6 @@ Acceso a datos dao/ (interfaces) + dao/jdbc/ (SQL)
 Persistencia   persistence/ (pool, transacciones, creación del esquema) → MySQL / H2
 ```
 
-El mapa completo de dónde está cada cosa está en [docs/GUIA_Y_MAPA_DEL_PROYECTO.md](docs/GUIA_Y_MAPA_DEL_PROYECTO.md).
-
 ## Cómo ejecutarlo
 
 **Requisitos:** JDK 21 o superior y Maven 3.9 o superior (con `JAVA_HOME` apuntando al JDK y `mvn` en el `PATH`). MySQL es **opcional**.
@@ -66,16 +64,3 @@ Estas cuentas se crean solas al arrancar por primera vez. En la pantalla de logi
 Las cuentas nuevas que se registren deben usar una **contraseña fuerte**: 8 caracteres o más, con mayúscula, minúscula, número y símbolo.
 
 > Para empezar de cero, cierra la app y borra la carpeta `data/`.
-
-## Documentación de la entrega
-
-| Documento | Contenido |
-|---|---|
-| [docs/LudoKey - Documento de Análisis y Diseño v2.0.pdf](<docs/LudoKey - Documento de Análisis y Diseño v2.0.pdf>) | Documento de análisis y diseño v2.0 en PDF, con el estilo de la v1.0; cada cambio indica qué cambia y su motivo |
-| [docs/DOCUMENTO_ANALISIS_DISENO_v2.md](docs/DOCUMENTO_ANALISIS_DISENO_v2.md) | El mismo documento v2.0 en Markdown (con capturas en docs/capturas/) |
-| [docs/REGISTRO_IA.md](docs/REGISTRO_IA.md) | Registro de uso de IA en la implementación |
-| [docs/REFACTORIZACION_Y_OPTIMIZACION.md](docs/REFACTORIZACION_Y_OPTIMIZACION.md) | Las 3 refactorizaciones y las 3 optimizaciones, con el código antes y después |
-| [docs/GUIA_Y_MAPA_DEL_PROYECTO.md](docs/GUIA_Y_MAPA_DEL_PROYECTO.md) | Dónde está cada requisito, regla y componente |
-| [docs/modelo-datos/](docs/modelo-datos/) | Diagrama entidad-relación y esquema físico |
-| [docs/01-analisis-y-requisitos.md](docs/01-analisis-y-requisitos.md) | Entrega anterior (Proyecto Integral I): documento de análisis y diseño v1.0 |
-| [docs/02-registro-ia.md](docs/02-registro-ia.md) | Entrega anterior (Proyecto Integral I): registro y evaluación crítica del uso de IA |
