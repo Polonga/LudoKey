@@ -3,15 +3,9 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Ejecutar Game License Manager (F5)",
+            "name": "Ejecutar LudoKey (F5)",
             "request": "launch",
             "mainClass": "com.pablo.gamestore.Launcher"
-        },
-        {
-            "type": "java",
-            "name": "Ejecutar App (con módulos)",
-            "request": "launch",
-            "mainClass": "com.pablo.gamestore.App"
         }
     ]
 }

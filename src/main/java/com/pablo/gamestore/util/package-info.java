@@ -1,4 +1,4 @@
 /**
- * Clases de utilidad y configuración técnica (HikariCP, cliente HTTP, seguridad de contraseñas).
+ * Utilidades generales (formato de importes y fechas).
  */
 package com.pablo.gamestore.util;

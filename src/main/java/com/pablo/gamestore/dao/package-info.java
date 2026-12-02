@@ -1,4 +1,4 @@
 /**
- * Capa de acceso a datos (DAO / Repositorios) con JDBC y control transaccional explícito.
+ * Interfaces DAO (capa de acceso a datos). Las implementaciones están en dao.jdbc.
  */
 package com.pablo.gamestore.dao;

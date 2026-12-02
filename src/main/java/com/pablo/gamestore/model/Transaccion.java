@@ -4,30 +4,26 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
- * Representa una transacción comercial (venta definitiva o contrato de alquiler).
+ * Cabecera de una operación comercial: compra definitiva, alquiler o extensión (apartado 6.10).
  */
 public class Transaccion {
+
     private int id;
-    private int clienteId;
-    private Integer usuarioSistemaId;
-    private LocalDateTime fechaHora;
-    private TipoTransaccion tipo;
-    private BigDecimal total;
+    private final int clienteId;
+    private final Integer usuarioSistemaId; // Columna del modelo v1; la app no la rellena (operaciones de clientes)
+    private final LocalDateTime fechaHora;
+    private final TipoTransaccion tipo;
+    private final BigDecimal total;
+    private final List<LineaTransaccion> lineas = new ArrayList<>();
 
-    // Relaciones asociadas
-    private List<LineaTransaccion> lineas = new ArrayList<>();
-    private AlquilerDetalle alquilerDetalle;
+    // Datos para listados (auditoría del administrador e historial del cliente)
+    private String usernameCliente;
+    private boolean renovacion; // ALQUILER sin AlquilerDetalle propio = extensión (prórroga o reactivación)
 
-    public Transaccion() {
-        this.fechaHora = LocalDateTime.now();
-        this.total = BigDecimal.ZERO;
-        this.tipo = TipoTransaccion.VENTA;
-    }
-
-    public Transaccion(int id, int clienteId, Integer usuarioSistemaId, LocalDateTime fechaHora, TipoTransaccion tipo, BigDecimal total) {
+    public Transaccion(int id, int clienteId, Integer usuarioSistemaId, LocalDateTime fechaHora,
+                       TipoTransaccion tipo, BigDecimal total) {
         this.id = id;
         this.clienteId = clienteId;
         this.usuarioSistemaId = usuarioSistemaId;
@@ -36,44 +32,38 @@ public class Transaccion {
         this.total = total;
     }
 
+    public void agregarLinea(LineaTransaccion linea) {
+        lineas.add(linea);
+    }
+
+    /** Texto del tipo de operación para mostrar en tablas. */
+    public String getDescripcionTipo() {
+        if (tipo == TipoTransaccion.VENTA) return "Compra definitiva";
+        return renovacion ? "Extensión de alquiler" : "Alquiler";
+    }
+
+    /** Duración contratada en lenguaje natural: "Para siempre", "2 semanas", "+1 semana". */
+    public String getDescripcionDuracion() {
+        if (tipo == TipoTransaccion.VENTA) {
+            return "Para siempre";
+        }
+        int semanas = lineas.isEmpty() ? 0 : lineas.get(0).getCantidad(); // En alquileres, cantidad = semanas
+        String texto = semanas + (semanas == 1 ? " semana" : " semanas");
+        return renovacion ? "+" + texto : texto;
+    }
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
     public int getClienteId() { return clienteId; }
-    public void setClienteId(int clienteId) { this.clienteId = clienteId; }
-
     public Integer getUsuarioSistemaId() { return usuarioSistemaId; }
-    public void setUsuarioSistemaId(Integer usuarioSistemaId) { this.usuarioSistemaId = usuarioSistemaId; }
-
     public LocalDateTime getFechaHora() { return fechaHora; }
-    public void setFechaHora(LocalDateTime fechaHora) { this.fechaHora = fechaHora; }
-
     public TipoTransaccion getTipo() { return tipo; }
-    public void setTipo(TipoTransaccion tipo) { this.tipo = tipo; }
-
     public BigDecimal getTotal() { return total; }
-    public void setTotal(BigDecimal total) { this.total = total; }
-
     public List<LineaTransaccion> getLineas() { return lineas; }
-    public void setLineas(List<LineaTransaccion> lineas) { this.lineas = lineas; }
 
-    public AlquilerDetalle getAlquilerDetalle() { return alquilerDetalle; }
-    public void setAlquilerDetalle(AlquilerDetalle alquilerDetalle) { this.alquilerDetalle = alquilerDetalle; }
+    public String getUsernameCliente() { return usernameCliente; }
+    public void setUsernameCliente(String usernameCliente) { this.usernameCliente = usernameCliente; }
 
-    public void agregarLinea(LineaTransaccion linea) {
-        this.lineas.add(linea);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Transaccion that = (Transaccion) o;
-        return id == that.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
+    public void setRenovacion(boolean renovacion) { this.renovacion = renovacion; }
 }

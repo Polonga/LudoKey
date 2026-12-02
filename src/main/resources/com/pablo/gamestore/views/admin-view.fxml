@@ -4,135 +4,218 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.pablo.gamestore.controller.AdminController"
-      style="-fx-background-color: #121418;" prefWidth="1100.0" prefHeight="720.0">
+<!-- Panel de Administración y Catalogación Asistida (apartado 6.13.3; CU-02, RF-01, RF-02, RF-03, RF-10) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.pablo.gamestore.controller.AdminController"
+            styleClass="app-root">
 
-    <!-- Barra Superior -->
-    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="navbar">
-        <Label text="PANEL DE ADMINISTRACIÓN" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e67e22;" />
-        <Region HBox.hgrow="ALWAYS" />
-        <Label text="Rol: ADMINISTRADOR" styleClass="user-badge" style="-fx-background-color: #d35400;" />
-        <Button text="Cerrar Sesión" onAction="#handleLogout" styleClass="btn-secondary" />
-    </HBox>
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="navbar">
+            <Label fx:id="lblMarca" text="LudoKey" styleClass="brand"/>
+            <Label text="ADMINISTRACIÓN" styleClass="chip, chip-admin"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblMotorBd" styleClass="chip, chip-db"/>
+            <Label fx:id="lblAdmin" styleClass="chip, chip-user"/>
+            <Button text="Cerrar sesión" onAction="#handleLogout" styleClass="btn-ghost, btn-sm" focusTraversable="false"/>
+        </HBox>
+    </top>
 
-    <VBox spacing="16.0" VBox.vgrow="ALWAYS">
-        <padding>
-            <Insets top="10.0" right="24.0" bottom="20.0" left="24.0" />
-        </padding>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="section-tabs">
+            <padding>
+                <Insets top="14.0" right="22.0" bottom="16.0" left="22.0"/>
+            </padding>
 
-        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="card-panel">
-            <!-- Pestaña 1: Alta Asistida con IA -->
-            <Tab text="Alta de Videojuego (Asistida por IA)">
-                <VBox spacing="14.0">
+            <!-- ===================== RESUMEN ===================== -->
+            <Tab text="Resumen">
+                <VBox spacing="16.0">
                     <padding>
-                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+                        <Insets top="16.0"/>
                     </padding>
-
-                    <Label text="Catalogación Técnica Inteligente (RF-01, RF-03, CU-02)" styleClass="section-header" />
-
-                    <HBox spacing="12.0" alignment="CENTER_LEFT">
-                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                            <Label text="Título del Videojuego:" style="-fx-font-weight: bold;" />
-                            <TextField fx:id="txtTitulo" promptText="Introduce el nombre del juego (ej. 'Final Fantasy XVI')..." />
-                        </VBox>
-                        <VBox alignment="BOTTOM_LEFT">
-                            <Button fx:id="btnIaAutocompletar" text="✨ Autocompletar con IA (Gemini)" onAction="#handleAutocompletarIa" styleClass="btn-ia" />
-                        </VBox>
-                        <ProgressIndicator fx:id="progressIa" prefWidth="25.0" prefHeight="25.0" visible="false" />
+                    <FlowPane fx:id="panelMetricas" hgap="14.0" vgap="14.0"/>
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label text="Últimas transacciones" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="↻ Actualizar" onAction="#handleRefrescar" styleClass="btn-ghost, btn-sm"/>
                     </HBox>
-
-                    <HBox spacing="16.0">
-                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                            <Label text="Género Principal:" style="-fx-font-weight: bold;" />
-                            <TextField fx:id="txtGenero" promptText="Ej. RPG, Acción, Carreras..." />
-                        </VBox>
-
-                        <VBox spacing="4.0" prefWidth="180.0">
-                            <Label text="Clasificación PEGI:" style="-fx-font-weight: bold;" />
-                            <Spinner fx:id="spPegi" prefWidth="180.0" />
-                        </VBox>
-                    </HBox>
-
-                    <VBox spacing="4.0">
-                        <Label text="Sinopsis Comercial:" style="-fx-font-weight: bold;" />
-                        <TextArea fx:id="txtSinopsis" prefRowCount="3" promptText="Descripción comercial del título..." wrapText="true" />
-                    </VBox>
-
-                    <HBox spacing="16.0">
-                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                            <Label text="Precio Compra Definitiva (€):" style="-fx-font-weight: bold;" />
-                            <TextField fx:id="txtPrecioVenta" promptText="Ej. 49.99" />
-                        </VBox>
-
-                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                            <Label text="Tarifa Alquiler Semanal (€):" style="-fx-font-weight: bold;" />
-                            <TextField fx:id="txtPrecioAlquiler" promptText="Ej. 5.00" />
-                        </VBox>
-                    </HBox>
-
-                    <HBox alignment="CENTER_RIGHT" spacing="12.0">
-                        <Button text="Limpiar Formulario" onAction="#handleLimpiarFormulario" styleClass="btn-secondary" />
-                        <Button text="Guardar Videojuego en Catálogo" onAction="#handleGuardarJuego" styleClass="btn-success" />
-                    </HBox>
-                </VBox>
-            </Tab>
-
-            <!-- Pestaña 2: Inyección de Lotes de Claves -->
-            <Tab text="Inyección de Claves Digitales">
-                <VBox spacing="14.0">
-                    <padding>
-                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
-                    </padding>
-
-                    <Label text="Carga de Lotes de Activación (RF-02, RN-04)" styleClass="section-header" />
-
-                    <VBox spacing="6.0">
-                        <Label text="Selecciona el Videojuego:" style="-fx-font-weight: bold;" />
-                        <ComboBox fx:id="cbJuegosClaves" prefWidth="400.0" promptText="Selecciona un juego..." />
-                    </VBox>
-
-                    <VBox spacing="6.0" VBox.vgrow="ALWAYS">
-                        <Label text="Códigos de activación (uno por línea o separados por salto):" style="-fx-font-weight: bold;" />
-                        <TextArea fx:id="txtLoteClaves" promptText="ABCD-1111-WXYZ&#10;ABCD-2222-WXYZ&#10;ABCD-3333-WXYZ" VBox.vgrow="ALWAYS" />
-                        <Label text="Nota: Si existen reservas pendientes en cola FIFO (RN-04) para este juego, las nuevas claves se asignarán prioritariamente."
-                               style="-fx-font-size: 11px; -fx-text-fill: #f39c12;" />
-                    </VBox>
-
-                    <HBox alignment="CENTER_RIGHT">
-                        <Button text="Inyectar Claves al Almacén" onAction="#handleInyectarClaves" styleClass="btn-primary" />
-                    </HBox>
-                </VBox>
-            </Tab>
-
-            <!-- Pestaña 3: Supervisión de Catálogo y Reservas -->
-            <Tab text="Catálogo y Colas FIFO">
-                <VBox spacing="12.0">
-                    <padding>
-                        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0" />
-                    </padding>
-
-                    <HBox alignment="CENTER_LEFT" spacing="12.0">
-                        <Label text="Títulos en Catálogo:" style="-fx-font-weight: bold; -fx-text-fill: #ffffff;" />
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Button text="Dar de Baja Lógica" onAction="#handleBajaLogica" styleClass="btn-danger" />
-                        <Button text="Actualizar Lista" onAction="#handleRefrescarTabla" styleClass="btn-secondary" />
-                    </HBox>
-
-                    <TableView fx:id="tableJuegos" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="tablaTransacciones" VBox.vgrow="ALWAYS">
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                        <placeholder><Label text="Aún no hay transacciones." styleClass="muted"/></placeholder>
                         <columns>
-                            <TableColumn fx:id="colId" text="ID" prefWidth="50.0" />
-                            <TableColumn fx:id="colTitulo" text="Título" prefWidth="240.0" />
-                            <TableColumn fx:id="colGenero" text="Género" prefWidth="120.0" />
-                            <TableColumn fx:id="colPegi" text="PEGI" prefWidth="60.0" />
-                            <TableColumn fx:id="colPrecioVenta" text="Venta (€)" prefWidth="90.0" />
-                            <TableColumn fx:id="colPrecioAlq" text="Alq/sem (€)" prefWidth="90.0" />
-                            <TableColumn fx:id="colStock" text="Claves Libres" prefWidth="110.0" />
-                            <TableColumn fx:id="colActivo" text="Activo" prefWidth="80.0" />
+                            <TableColumn fx:id="colTFecha" text="Fecha" minWidth="140.0" maxWidth="170.0"/>
+                            <TableColumn fx:id="colTCliente" text="Cliente" minWidth="120.0" maxWidth="180.0"/>
+                            <TableColumn fx:id="colTTipo" text="Operación" minWidth="160.0" maxWidth="200.0"/>
+                            <TableColumn fx:id="colTJuego" text="Videojuego" minWidth="200.0"/>
+                            <TableColumn fx:id="colTTotal" text="Total" minWidth="90.0" maxWidth="120.0"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- ===================== CATÁLOGO (RF-01, RF-03) ===================== -->
+            <Tab text="Catálogo">
+                <HBox spacing="16.0">
+                    <padding>
+                        <Insets top="16.0"/>
+                    </padding>
+                    <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                            <Label text="Títulos del catálogo" styleClass="section-title"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="+ Nuevo título" onAction="#handleNuevo" styleClass="btn-primary, btn-sm"/>
+                        </HBox>
+                        <TableView fx:id="tablaJuegos" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                            <columns>
+                                <TableColumn fx:id="colTitulo" text="Título" minWidth="170.0"/>
+                                <TableColumn fx:id="colGenero" text="Género" minWidth="110.0"/>
+                                <TableColumn fx:id="colPegi" text="PEGI" minWidth="60.0" maxWidth="70.0"/>
+                                <TableColumn fx:id="colPrecioVenta" text="Compra" minWidth="80.0" maxWidth="100.0"/>
+                                <TableColumn fx:id="colPrecioAlq" text="Alq./sem" minWidth="80.0" maxWidth="100.0"/>
+                                <TableColumn fx:id="colStock" text="Libres" minWidth="60.0" maxWidth="75.0"/>
+                                <TableColumn fx:id="colActivo" text="Estado" minWidth="80.0" maxWidth="95.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+
+                    <!-- Formulario de alta / edición -->
+                    <ScrollPane fitToWidth="true" prefWidth="430.0" minWidth="380.0" styleClass="transparent-scroll">
+                        <VBox spacing="12.0" styleClass="panel">
+                            <Label fx:id="lblFormTitulo" text="Nuevo título" styleClass="section-title"/>
+                            <VBox spacing="5.0">
+                                <Label text="Título" styleClass="field-label"/>
+                                <TextField fx:id="txtTitulo" promptText="Nombre del videojuego"/>
+                            </VBox>
+                            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                <Button fx:id="btnIaAutocompletar" text="✨ Autocompletar ficha con IA"
+                                        onAction="#handleAutocompletarIa" styleClass="btn-ia, btn-sm"/>
+                                <ProgressIndicator fx:id="progressIa" prefWidth="18.0" prefHeight="18.0" visible="false"/>
+                            </HBox>
+                            <HBox spacing="10.0">
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <Label text="Género principal" styleClass="field-label"/>
+                                    <TextField fx:id="txtGenero" promptText="Ej. RPG, Plataformas"/>
+                                </VBox>
+                                <VBox spacing="5.0" prefWidth="120.0">
+                                    <Label text="PEGI" styleClass="field-label"/>
+                                    <ComboBox fx:id="cbPegi" maxWidth="Infinity"/>
+                                </VBox>
+                            </HBox>
+                            <VBox spacing="5.0">
+                                <Label text="Sinopsis comercial" styleClass="field-label"/>
+                                <TextArea fx:id="txtSinopsis" prefRowCount="5" wrapText="true"
+                                          promptText="Descripción breve del juego"/>
+                            </VBox>
+                            <HBox spacing="10.0">
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <Label text="Precio compra (€)" styleClass="field-label"/>
+                                    <TextField fx:id="txtPrecioVenta" promptText="49,99"/>
+                                </VBox>
+                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                    <Label text="Tarifa semanal (€)" styleClass="field-label"/>
+                                    <TextField fx:id="txtPrecioAlquiler" promptText="5,00"/>
+                                </VBox>
+                            </HBox>
+                            <CheckBox fx:id="chkActivo" text="Visible en la tienda" selected="true"/>
+                            <HBox spacing="8.0" alignment="CENTER_RIGHT">
+                                <Button fx:id="btnBaja" text="Dar de baja" onAction="#handleBajaLogica" styleClass="btn-danger"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="Limpiar" onAction="#handleNuevo" styleClass="btn-ghost"/>
+                                <Button fx:id="btnGuardar" text="Guardar" onAction="#handleGuardarJuego" styleClass="btn-success"/>
+                            </HBox>
+                        </VBox>
+                    </ScrollPane>
+                </HBox>
+            </Tab>
+
+            <!-- ===================== CLAVES (RF-02, RN-04) ===================== -->
+            <Tab text="Claves digitales">
+                <HBox spacing="16.0">
+                    <padding>
+                        <Insets top="16.0"/>
+                    </padding>
+                    <VBox spacing="12.0" prefWidth="460.0" minWidth="400.0" styleClass="panel">
+                        <Label text="Cargar lote de claves" styleClass="section-title"/>
+                        <VBox spacing="5.0">
+                            <Label text="Videojuego" styleClass="field-label"/>
+                            <ComboBox fx:id="cbJuegosClaves" maxWidth="Infinity" promptText="Selecciona un juego"/>
+                        </VBox>
+                        <HBox spacing="10.0" alignment="BOTTOM_LEFT">
+                            <VBox spacing="5.0">
+                                <Label text="Generar" styleClass="field-label"/>
+                                <ComboBox fx:id="cbCantidadClaves" prefWidth="120.0"/>
+                            </VBox>
+                            <Button text="🎲 Generar códigos" onAction="#handleGenerarClavesAleatorias" styleClass="btn-ghost"/>
+                        </HBox>
+                        <VBox spacing="5.0" VBox.vgrow="ALWAYS">
+                            <Label text="Códigos (uno por línea)" styleClass="field-label"/>
+                            <TextArea fx:id="txtLoteClaves" VBox.vgrow="ALWAYS"
+                                      promptText="Genera códigos aleatorios o pega los tuyos, uno por línea"/>
+                        </VBox>
+                        <Label text="Si hay clientes en lista de espera, las claves nuevas se apartan primero para ellos por orden de llegada (RN-04)."
+                               styleClass="note" wrapText="true"/>
+                        <Button fx:id="btnInyectar" text="Cargar en el almacén" maxWidth="Infinity"
+                                onAction="#handleInyectarClaves" styleClass="btn-primary"/>
+                    </VBox>
+                    <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblStock" text="Selecciona un juego para ver su inventario" styleClass="section-title"/>
+                        <TableView fx:id="tablaClaves" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                            <placeholder><Label text="Sin claves" styleClass="muted"/></placeholder>
+                            <columns>
+                                <TableColumn fx:id="colClaveCodigo" text="Código de activación" minWidth="200.0"/>
+                                <TableColumn fx:id="colClaveEstado" text="Estado" minWidth="140.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </HBox>
+            </Tab>
+
+            <!-- ===================== COLAS FIFO ===================== -->
+            <Tab text="Reservas FIFO">
+                <VBox spacing="10.0">
+                    <padding>
+                        <Insets top="16.0"/>
+                    </padding>
+                    <Label text="Listas de espera pendientes, en orden de llegada por juego" styleClass="section-title"/>
+                    <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS">
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                        <placeholder><Label text="No hay nadie en lista de espera." styleClass="muted"/></placeholder>
+                        <columns>
+                            <TableColumn fx:id="colResJuego" text="Videojuego" minWidth="200.0"/>
+                            <TableColumn fx:id="colResPosicion" text="Posición" minWidth="80.0" maxWidth="100.0"/>
+                            <TableColumn fx:id="colResCliente" text="Cliente" minWidth="140.0"/>
+                            <TableColumn fx:id="colResFecha" text="Solicitada" minWidth="140.0" maxWidth="170.0"/>
+                            <TableColumn fx:id="colResEstado" text="Estado" minWidth="200.0"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- ===================== CUENTAS ===================== -->
+            <Tab text="Cuentas">
+                <VBox spacing="10.0">
+                    <padding>
+                        <Insets top="16.0"/>
+                    </padding>
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label text="Clientes registrados" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Levantar restricción (RN-03)"
+                                onAction="#handleLevantarSancion" styleClass="btn-warning, btn-sm"/>
+                    </HBox>
+                    <TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS">
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="colCliUsuario" text="Usuario" minWidth="130.0"/>
+                            <TableColumn fx:id="colCliEmail" text="Correo" minWidth="200.0"/>
+                            <TableColumn fx:id="colCliTelefono" text="Teléfono" minWidth="110.0"/>
+                            <TableColumn fx:id="colCliPuntos" text="Puntos" minWidth="70.0" maxWidth="90.0"/>
+                            <TableColumn fx:id="colCliEstado" text="Estado" minWidth="140.0"/>
                         </columns>
                     </TableView>
                 </VBox>
             </Tab>
         </TabPane>
-    </VBox>
-</VBox>
+    </center>
+</BorderPane>

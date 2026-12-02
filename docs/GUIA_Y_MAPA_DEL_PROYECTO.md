@@ -1,219 +1,170 @@
-# Guía Integral y Mapa del Proyecto: Game License Manager
+# Guía y mapa del proyecto
 
-> **Autor:** Pablo Lozano  
-> **Proyecto:** Game License Manager (DAIA - Curso 2026/27)  
-> **Propósito:** Mapa de referencia técnica para localizar **dónde está y cómo funciona cada elemento clave** del proyecto.
+Esta guía sirve para saber **dónde está cada cosa y cómo funciona**. Todas las rutas Java parten de `src/main/java/com/pablo/gamestore/`.
 
 ---
 
-## 1. Estructura General del Proyecto en el Disco
+## 1. Estructura de carpetas
+
+Los paquetes siguen las capas del apartado 6.11 del documento de diseño. Las llamadas van siempre de arriba abajo: `controller` → `service` → `dao` → `persistence`.
 
 ```
-c:\Users\PC04\Desktop\2.DAM\Modulos\Optativa (IA)\Entregable 2\
-│
-├── .vscode/                                  # Configuración para el entorno Antigravity IDE
-│   ├── settings.json                         # Codificación UTF-8 y rutas de código fuente
-│   ├── extensions.json                       # Extensiones de Java para Antigravity IDE
-│   └── launch.json                           # Perfil F5 para ejecutar la app en Antigravity IDE
-│
-├── docs/                                     # Documentación formal de la entrega
-│   ├── REGISTRO_IA.md                        # Tabla formal de uso crítico de IA (Sección 4 del PDF)
-│   └── GUIA_Y_MAPA_DEL_PROYECTO.md           # Este mismo documento (siempre actualizado)
-│
-├── src/
-│   ├── main/
-│   │   ├── java/com/pablo/gamestore/
-│   │   │   ├── App.java                      # Punto de entrada JavaFX: inicializa BBDD y arranca Login
-│   │   │   ├── Launcher.java                 # Main sin herencia de Application (evita errores JVM)
-│   │   │   │
-│   │   │   ├── model/                        # Entidades del dominio, DTOs y Enums
-│   │   │   │   ├── Videojuego.java           # Catálogo de títulos y precios
-│   │   │   │   ├── ClaveDigital.java         # Códigos de activación y estados
-│   │   │   │   ├── Cliente.java              # Datos del jugador, saldo de puntos y sanciones
-│   │   │   │   ├── UsuarioSistema.java       # Credenciales del Administrador
-│   │   │   │   ├── Transaccion.java          # Cabecera de compra/alquiler
-│   │   │   │   ├── LineaTransaccion.java     # Desglose de videojuegos por operación
-│   │   │   │   ├── AlquilerDetalle.java      # Fechas límite, cálculo de mora y semáforo visual
-│   │   │   │   ├── Reserva.java              # Cola de espera FIFO
-│   │   │   │   ├── BibliotecaItemDTO.java    # Objeto consolidado para la vista "Mi Biblioteca"
-│   │   │   │   ├── EstadoClave.java          # Enum: DISPONIBLE, ASIGNADA, EN_ALQUILER
-│   │   │   │   ├── TipoTransaccion.java      # Enum: VENTA, ALQUILER
-│   │   │   │   ├── EstadoLicencia.java       # Enum: ACTIVO, SUSPENDIDO, REVOCADO
-│   │   │   │   └── EstadoReserva.java        # Enum: PENDIENTE, COMPLETADA, CANCELADA
-│   │   │   │
-│   │   │   ├── dao/                          # Capa de Acceso a Datos (JDBC directo)
-│   │   │   │   ├── VideojuegoDAO.java / VideojuegoDAOImpl.java
-│   │   │   │   ├── ClaveDigitalDAO.java / ClaveDigitalDAOImpl.java
-│   │   │   │   ├── ClienteDAO.java / ClienteDAOImpl.java
-│   │   │   │   ├── UsuarioSistemaDAO.java / UsuarioSistemaDAOImpl.java
-│   │   │   │   ├── TransaccionDAO.java / TransaccionDAOImpl.java
-│   │   │   │   ├── AlquilerDetalleDAO.java / AlquilerDetalleDAOImpl.java
-│   │   │   │   └── ReservaDAO.java / ReservaDAOImpl.java
-│   │   │   │
-│   │   │   ├── service/                      # Capa de Lógica de Negocio y Reglas
-│   │   │   │   ├── AuthService.java          # Login admin/cliente y registro seguro
-│   │   │   │   ├── TiendaService.java        # Compra, alquiler semanal y reservas FIFO
-│   │   │   │   ├── BibliotecaService.java    # Prórrogas, reactivación con mora y revocación
-│   │   │   │   ├── AdminService.java         # Gestión de catálogo y lotes de claves
-│   │   │   │   ├── IaService.java            # API Gemini (asíncrono, timeout 4s y fallback)
-│   │   │   │   └── OperationResult.java      # Envoltorio de respuestas de servicio
-│   │   │   │
-│   │   │   ├── controller/                   # Controladores JavaFX (Capa de Presentación)
-│   │   │   │   ├── LoginController.java      # Gestión de login y formulario de registro
-│   │   │   │   ├── TiendaController.java     # Catálogo visual, modales de compra/alquiler y búsqueda IA
-│   │   │   │   ├── BibliotecaController.java # Mi Biblioteca con semáforos, prórrogas y reactivación
-│   │   │   │   └── AdminController.java      # Formulario alta IA, lotes de claves y tabla de gestión
-│   │   │   │
-│   │   │   └── util/                         # Utilidades transversales
-│   │   │       ├── DatabaseConnection.java   # HikariCP + conmutación MySQL/H2
-│   │   │       ├── PasswordUtil.java         # Hashing BCrypt con salting (RNF-01)
-│   │   │       ├── SessionContext.java       # Sesión en memoria del usuario autenticado
-│   │   │       └── ViewNavigator.java        # Gestor de cambio de escenas y alertas en JavaFX
-│   │   │
-│   │   └── resources/
-│   │       ├── sql/
-│   │       │   ├── schema.sql                # DDL con las 8 tablas, FK y restricciones UNIQUE
-│   │       │   └── data.sql                  # Datos semilla (usuarios, catálogo, claves)
-│   │       ├── com/pablo/gamestore/views/    # Vistas FXML
-│   │       │   ├── login-view.fxml           # Pantalla de inicio de sesión y registro
-│   │       │   ├── tienda-view.fxml          # Catálogo interactivo con tarjetas y buscador IA
-│   │       │   ├── biblioteca-view.fxml      # Panel "Mi Biblioteca" con código de semáforo
-│   │       │   └── admin-view.fxml           # Panel exclusivo para administradores
-│   │       └── com/pablo/gamestore/css/
-│   │           └── styles.css                # Hoja de estilo global (Tema Gamer oscuro)
-│   │
-│   └── test/java/com/pablo/gamestore/
-│       ├── AppTest.java                      # Comprobación de configuración JUnit
-│       ├── PersistenceTest.java              # Pruebas de BBDD, DAOs y BCrypt
-│       └── BusinessRulesTest.java            # Pruebas de reglas de negocio RN-01 a RN-06
-│
-├── .env.example                              # Plantilla de credenciales segura
-├── .gitignore                                # Exclusiones de Git (evita subir .class, .env, etc.)
-├── ejecutar.bat                              # Script de arranque en un clic para Windows
-├── pom.xml                                   # Configuración de dependencias Maven y Java 21
-└── README.md                                 # Documento de presentación del proyecto
+Entregable 2/
+├── pom.xml                      Dependencias Maven (JavaFX, MySQL, H2, HikariCP, BCrypt, Gson, dotenv, JUnit)
+├── ejecutar.bat                 Arranque en un clic (Windows)
+├── .env.example                 Plantilla de configuración (el .env real no se sube)
+├── docs/                        Documentación de la entrega
+│   └── modelo-datos/            Diagrama E-R y esquema físico
+└── src/
+    ├── main/java/com/pablo/gamestore/
+    │   ├── App.java / Launcher.java   Arranque: BBDD, control de caducidades en segundo plano, login
+    │   │
+    │   ├── controller/   CAPA DE PRESENTACIÓN: un controlador por pantalla
+    │   ├── ui/           Apoyo de la presentación: navegación con control de rol, diálogos, notificaciones
+    │   │
+    │   ├── service/      CAPA DE NEGOCIO: reglas RN-01…RN-06, transacciones, IA
+    │   │   └── ia/       Cliente HTTP de Google Gemini
+    │   ├── dto/          Objetos que viajan entre servicio e interfaz
+    │   │
+    │   ├── dao/          CAPA DE ACCESO A DATOS: interfaces (qué se puede pedir a la BBDD)
+    │   │   └── jdbc/     Implementaciones con SQL (cómo se pide)
+    │   ├── persistence/  Pool de conexiones, creación del esquema y TransactionManager
+    │   │
+    │   ├── model/        Entidades del apartado 6.10 + ReglasNegocio (constantes)
+    │   ├── security/     BCrypt, política de contraseñas, sesión y roles
+    │   ├── config/       Lectura del .env (AppConfig) y nombre del programa
+    │   └── util/         Formato de euros y fechas
+    │
+    ├── main/resources/
+    │   ├── sql/schema.sql       Tablas, claves foráneas, UNIQUE y CHECK
+    │   ├── sql/data.sql         Catálogo y claves de prueba
+    │   ├── com/pablo/gamestore/views/*.fxml   Pantallas
+    │   ├── com/pablo/gamestore/css/styles.css Tema visual (paleta al principio del fichero)
+    │   └── simplelogger.properties            Configuración del log
+    │
+    └── test/java/...     Pruebas unitarias y de integración (BBDD H2 en memoria)
 ```
 
----
-
-## 2. Dónde está la Interfaz de Usuario (JavaFX FXML + Controladores)
-
-| Vista FXML | Controlador Java | Propósito y Controles Principales |
-|:---|:---|:---|
-| `login-view.fxml` | `LoginController.java` | Formulario dual: Pestaña *"Iniciar Sesión"* (autentica admin o cliente con BCrypt) y Pestaña *"Crear Cuenta"* (valida unicidad de usuario/email). Incluye botones de acceso rápido de prueba (`pablo` y `admin`). |
-| `tienda-view.fxml` | `TiendaController.java` | Catálogo visual con tarjetas (`game-card`). Barra superior con saldo de puntos y usuario. Barra de búsqueda dual: campo de texto en lenguaje natural con botón *"Recomendar con IA"* (`btnBuscarIa`) y selector de género tradicional. Modales emergentes para comprar, alquilar seleccionando semanas (con cálculo automático de fecha límite) y unirse a lista de espera FIFO si no hay claves. |
-| `biblioteca-view.fxml` | `BibliotecaController.java` | Panel personal donde el jugador ve sus licencias. Barra de leyenda con los 3 colores del semáforo visual (Verde, Naranja, Rojo). Para alquileres en plazo muestra botón *"Extender Alquiler"*; para alquileres en periodo de cortesía muestra *"Reactivar (+ Recargo)"* calculando los 1,50 €/día de demora. |
-| `admin-view.fxml` | `AdminController.java` | Pestaña 1: Formulario de alta con botón *"✨ Autocompletar con IA (Gemini)"* que rellena sinopsis, género y PEGI asíncronamente. Pestaña 2: Inyección de lotes de claves al almacén. Pestaña 3: Tabla general de títulos con opción de *"Baja Lógica"* y estado de stock. |
-| `styles.css` | N/A (CSS global) | Tema oscuro moderno (#121418, #1b1e24). Clases de estilo para tarjetas, tags de género, insignias PEGI, botones temáticos (`btn-ia`, `btn-primary`, `btn-success`, `btn-warning`) y semáforos (`semaforo-verde`, `semaforo-naranja`, `semaforo-rojo`). |
-| N/A | `ViewNavigator.java` | Mantiene la referencia al `primaryStage` de JavaFX y ofrece los métodos estáticos `loadView(...)` para alternar entre pantallas y `showAlert(...)` para emitir diálogos de aviso e información. |
+**Nombre del programa:** está en una sola constante, `config/AppConfig.java` → `NOMBRE_APP`. Al cambiarla cambia en todas las ventanas.
 
 ---
 
-## 3. Dónde está cada Regla de Negocio (RN-01 a RN-06)
+## 2. Pantallas (capa de presentación)
 
-| Regla de Negocio | ¿En qué fichero está? | ¿Qué método o clase la implementa? | ¿Cómo funciona exactamente? |
-|:---|:---|:---|:---|
-| **RN-01:** Límite de 2 alquileres simultáneos | `TiendaService.java`<br>`AlquilerDetalleDAOImpl.java` | `alquilarVideojuego(...)`<br>`countAlquileresActivosCliente(...)` | Antes de alquilar, consulta cuántas licencias en estado `ACTIVO` o `SUSPENDIDO` tiene el cliente. Si es $\ge 2$, deniega la operación con un mensaje explicativo. |
-| **RN-02:** Cómputo semanal y recargo de mora | `AlquilerDetalle.java`<br>`BibliotecaService.java` | `calcularPenalizacion()`<br>`reactivarAlquilerConDemora(...)` | Los alquileres se computan en múltiplos exactos de 7 días naturales. Si vence, se calcula: `1,50 € * diasDemora`. Para reactivar dentro de los 3 días de cortesía, cobra la mora más la nueva semana. |
-| **RN-03:** Revocación tras >3 días y sanción | `AlquilerDetalle.java`<br>`BibliotecaService.java` | `debeRevocarse()`<br>`procesarVencimientosAutomatizados()` | Si `diasDemora > 3`, el sistema marca la licencia como `REVOCADO`, sanciona la cuenta en BBDD (`sancionado = true`) bloqueando nuevos alquileres, y libera la clave digital. |
-| **RN-04:** Prioridad estricta cola FIFO de reservas | `ReservaDAOImpl.java`<br>`BibliotecaService.java`<br>`AdminService.java` | `findPrimeraPendienteFIFO(...)`<br>`procesarVencimientosAutomatizados()`<br>`cargarLoteClaves(...)` | Ordena con `ORDER BY fecha_reserva ASC, id ASC LIMIT 1`. Cuando se libera una clave o el admin inyecta un nuevo lote, se adjudica primero al usuario más antiguo en cola antes de ofrecerla en la tienda pública. |
-| **RN-05:** Canje de puntos de fidelización | `TiendaService.java`<br>`Cliente.java` | `comprarVideojuego(...)`<br>`alquilarVideojuego(...)` | Cada compra/alquiler suma 1 punto por cada euro gastado. Si el usuario tiene $\ge 100$ puntos y marca la casilla de canje en el modal de compra/alquiler, se le descuentan 100 puntos y se aplican 5,00 € de rebaja directa al total. |
-| **RN-06:** No duplicidad en biblioteca | `AlquilerDetalleDAOImpl.java`<br>`TiendaService.java` | `tieneLicenciaActiva(...)`<br>`comprarVideojuego(...)` | Comprueba si el cliente ya tiene una compra definitiva (`VENTA`) o un alquiler en vigor (`ACTIVO` o `SUSPENDIDO`) del mismo videojuego. Si existe, no permite volver a comprarlo ni alquilarlo. |
+| Pantalla (FXML) | Controlador | Qué hace | Caso de uso |
+|---|---|---|---|
+| `login-view.fxml` | `LoginController` | Inicio de sesión y registro, con indicador de contraseña fuerte. Incluye los dos botones de acceso rápido del modo depuración (`pablo` y `admin`). | CU-01 |
+| `tienda-view.fxml` | `TiendaController` | Tarjetas del catálogo, buscador con IA, filtros por género y precio, diálogos de compra, alquiler y reserva. | CU-03, CU-05, CU-06, CU-07 |
+| `biblioteca-view.fxml` | `BibliotecaController` | Pestañas *Mis juegos* (semáforo, contador, clave, extender/reactivar), *Historial de compras* y *Mis reservas*. | CU-04, RF-08 |
+| `admin-view.fxml` | `AdminController` | Pestañas *Resumen* (métricas e ingresos, auditoría), *Catálogo* (alta, edición y baja con IA), *Claves digitales* (distingue las claves apartadas para una reserva), *Reservas FIFO* y *Cuentas*. | CU-02, RF-01, RF-02 |
 
----
+Utilidades de la capa (`ui/`):
 
-## 4. Dónde está la Persistencia y la Base de Datos
-
-* **Definición de tablas:** `src/main/resources/sql/schema.sql`
-  * Contiene las 8 tablas normalizadas (`usuarios_sistema`, `clientes`, `videojuegos`, `claves_digitales`, `transacciones`, `lineas_transaccion`, `alquiler_detalles`, `reservas`).
-  * Incluye la relación satélite 1:1 mediante la restricción `transaccion_id INT NOT NULL UNIQUE` en `alquiler_detalles`.
-* **Datos iniciales:** `src/main/resources/sql/data.sql`
-  * Contiene el administrador `admin`, clientes de prueba (`pablo` con 120 puntos, `cliente_moroso` sancionado), 7 videojuegos de varios géneros y lotes de claves de activación.
-* **Gestor de conexiones con resiliencia:** `src/main/java/com/pablo/gamestore/util/DatabaseConnection.java`
-  * Administra el pool con **HikariCP**.
-  * Intenta conectar al servidor **MySQL 8.x** local; si el servicio de MySQL no está levantado en el equipo, conmuta automáticamente a una base de datos embebida **H2 en modo MySQL**.
-  * Si la base de datos está vacía, ejecuta automáticamente `schema.sql` y `data.sql`, por lo que **funciona a la primera en cualquier ordenador de evaluación sin necesidad de instalar o configurar nada**.
+| Clase | Para qué sirve |
+|---|---|
+| `Vista` | Enumerado con cada pantalla: su FXML, título, tamaño y **rol necesario** (RF-10). |
+| `ViewNavigator` | Cambia de pantalla. Si el rol no es el adecuado, devuelve al login. |
+| `Notificacion` | Avisos no intrusivos tipo "toast" que desaparecen solos (fallos de IA, CL-04). |
+| `Dialogos` | Confirmaciones modales con el tema oscuro. |
+| `DialogoPago` | El diálogo de pago que comparten compra, alquiler, prórroga y reactivación: semanas, canje de puntos y desglose recalculado en vivo. |
+| `Tablas` | Columnas que guardan el valor real (número, importe, fecha) para que al ordenar no se comparen textos. |
+| `Componentes` | Chips, PEGI, carátulas generadas (no hay imágenes en el catálogo), filas de datos, notas, la cabecera del cliente y estados vacíos. |
 
 ---
 
-## 5. Dónde están los DAOs y el Control Transaccional ACID
+## 3. Dónde está cada regla de negocio
 
-* **Ubicación:** `src/main/java/com/pablo/gamestore/dao/`
-  * `VideojuegoDAOImpl.java`: CRUD del catálogo y conteo de claves libres.
-  * `ClaveDigitalDAOImpl.java`: Búsqueda de primera clave libre (`findPrimeraDisponible`) e inyección por lotes (`saveBatch`).
-  * `ClienteDAOImpl.java`: Búsqueda por username/email, actualización de puntos y control de sanción.
-  * `TransaccionDAOImpl.java`: Inserción atómica de cabecera y líneas en un único bloque.
-  * `AlquilerDetalleDAOImpl.java`: Fechas límite, comprobación de duplicidades y consulta de licencias vencidas.
-  * `ReservaDAOImpl.java`: Gestión de la lista de espera con orden estricto FIFO.
-  * `UsuarioSistemaDAOImpl.java`: Búsqueda de administradores.
-* **Control Transaccional ACID (RNF-03 y CL-05):**
-  * Todos los DAOs disponen de sobrecargas que aceptan un objeto `Connection` externo.
-  * En `TiendaService.java` y `BibliotecaService.java` las operaciones de compra y alquiler se ejecutan con control explícito:
-    ```java
-    conn.setAutoCommit(false);
-    // 1. Modificar estado de clave
-    // 2. Registrar transacción y líneas
-    // 3. Registrar AlquilerDetalle si aplica
-    // 4. Actualizar puntos del cliente
-    conn.commit(); // Si todo sale bien
-    // En caso de fallo:
-    conn.rollback(); // Clave no se pierde ni se cobra cargo fantasma
-    ```
+| Regla | Dónde se cumple | Cómo |
+|---|---|---|
+| **RN-01** Máximo 2 alquileres | `TiendaService.alquilar()` + `AlquilerDetalleDAO.contarAlquileresVigentes()` | Cuenta los alquileres ACTIVO o SUSPENDIDO. Si ya hay 2, lanza `BusinessException` y se hace rollback. |
+| **RN-02** Semanas de 7 días y recargo de 1,50 €/día | `CalculadoraImportes.sumarSemanas()`, `AlquilerDetalle.diasDemora()` / `calcularPenalizacion()`, `BibliotecaService.reactivar()` | Cada día de retraso empezado cuenta como uno. Al reactivar se cobra la tarifa semanal más el recargo. |
+| **RN-07** Una extensión por alquiler (1–2 semanas, en los 3 últimos días) | `AlquilerDetalle.puedeRenovarse()` / `estaEnVentanaExtension()`, `BibliotecaService.prorrogar()` y `reactivar()`, `AlquilerDetalleDAO.aplicarExtension()` | El `UPDATE` suma 1 a `renovaciones` solo si aún es 0, así que no se puede extender dos veces. Si vence tras usarla, `VencimientoService` cierra el alquiler sin sanción y libera la clave. |
+| **RN-03** Revocación tras más de 3 días y restricción de la cuenta | `VencimientoService.procesar()`, `AlquilerDetalle.superaPeriodoCortesia()` | Pasadas 72 h desde el vencimiento: licencia REVOCADO, cliente `sancionado = true` y clave liberada. La restricción la levanta el administrador en *Cuentas*. |
+| **RN-04** Prioridad FIFO de la cola de reservas | `AsignadorReservas.asignarClaveLibre()`, que usan `AdminService.cargarLoteClaves()` y `VencimientoService` | La clave liberada o nueva se **aparta** para el primero de la cola (`reservas.clave_digital_id`). Deja de contar como stock público y solo ese cliente puede comprarla o alquilarla. |
+| **RN-05** Puntos de fidelidad | `CalculadoraImportes.calcular()`, `ClienteDAO.actualizarPuntos()` | 1 punto por euro entero pagado. Canje de 100 puntos por 5 €, también en prórrogas. La actualización es atómica y no puede dejar el saldo en negativo. |
+| **RN-06** Sin duplicados en la biblioteca | `TiendaService.comprobarNoDuplicado()` + `AlquilerDetalleDAO.tieneLicenciaVigente()` | Si ya hay una compra o un alquiler vigente de ese título, la operación se bloquea. |
 
----
+Las constantes de todas las reglas (2, 7, 1,50, 3, 100, 5,00) están juntas en `model/ReglasNegocio.java`.
 
-## 6. Dónde está la Lógica de Negocio y los Servicios
+### Casos límite
 
-* **Ubicación:** `src/main/java/com/pablo/gamestore/service/`
-  * **`AuthService.java`:** Valida inicio de sesión (distingue admin/cliente) y registra nuevos usuarios validando que no existan correos o usuarios repetidos (**CL-03**).
-  * **`TiendaService.java`:** Coordina la exploración del catálogo, compras definitivas, alquileres semanales y suscripción a la cola de reservas FIFO.
-  * **`BibliotecaService.java`:** Consulta los juegos del usuario, genera los datos para el semáforo visual (Verde, Naranja, Rojo), tramita prórrogas dentro de plazo, reactiva licencias con recargo de mora durante los 3 días de cortesía y ejecuta el proceso desatendido de revocación y asignación a reservas.
-  * **`AdminService.java`:** Alta, edición y baja lógica de títulos, además de la inyección de paquetes de códigos.
-  * **`IaService.java`:** Comunicación con la API REST de Google Gemini:
-    * Autocompleta sinopsis, género y PEGI a partir del título (**CU-02**, **RF-03**).
-    * Búsqueda semántica en lenguaje natural (**CU-07**, **RF-04**).
-    * **Tolerancia a fallos (RNF-05, CL-04):** Timeout estricto de 4 segundos vía `java.net.http.HttpClient` asíncrono y motor de fallback algorítmico local para seguir funcionando si no hay conexión o no hay API key.
+| Caso | Dónde |
+|---|---|
+| **CL-01** Sin claves disponibles | La tarjeta muestra "Apuntarme a la lista de espera". Además, `TiendaService.obtenerClave()` lo vuelve a comprobar en la capa de negocio. |
+| **CL-02** Prórroga fuera de plazo o doble cobro | `BibliotecaService.reactivar()` rechaza la operación si se superan los 3 días. El botón se desactiva tras el primer clic. `actualizarVigencia()` solo actualiza si el estado no ha cambiado entretanto. |
+| **CL-03** Duplicados | Restricciones `UNIQUE` en `schema.sql`, validación en `AuthService.registrarCliente()` y comprobación de códigos repetidos en `AdminService.cargarLoteClaves()`. |
+| **CL-04** Fallo de la IA | `GeminiClient` aplica un *timeout* de 4 s y nunca lanza excepciones. Si la IA falla, el administrador recibe un aviso y rellena la ficha a mano, y el cliente pasa automáticamente al filtro por texto, género y precio. |
+| **CL-05** Cierre a mitad de una operación | `TransactionManager.enTransaccion()`: `setAutoCommit(false)` → `commit()`, y `rollback()` ante cualquier excepción. |
 
 ---
 
-## 7. Dónde está la Seguridad y la Sesión
+## 4. Transacciones: cómo funciona una compra
 
-* **Hashing con Salting de Contraseñas (RNF-01):**
-  * `src/main/java/com/pablo/gamestore/util/PasswordUtil.java`
-  * Utiliza la librería **jBCrypt** con 10 rondas de salt para almacenar y comprobar credenciales de forma segura.
-* **Contexto de Sesión:**
-  * `src/main/java/com/pablo/gamestore/util/SessionContext.java`
-  * Guarda en memoria el usuario actualmente logueado para que toda la aplicación sepa si está navegando un cliente (`getCurrentCliente()`) o el administrador (`getCurrentAdmin()`).
+```java
+// TiendaService.comprar()
+enTransaccion(conn -> {                 // TransactionManager: setAutoCommit(false)
+    cargarCliente / cargarJuegoActivo   // Validaciones
+    comprobarNoDuplicado                // RN-06
+    obtenerClave                        // Clave apartada (RN-04) o primera libre (CL-01)
+    asignarClave(DISPONIBLE → ASIGNADA) // UPDATE ... WHERE estado = 'DISPONIBLE'
+    transaccionDAO.insert               // Cabecera + línea con la clave entregada
+    aplicarPuntos                       // RN-05
+    reservaDAO.completar (si venía de la cola)
+});                                     // commit(); ante cualquier excepción → rollback()
+```
 
----
-
-## 8. Dónde están las Pruebas y la Documentación de la Entrega
-
-* **Pruebas Automatizadas:** `src/test/java/com/pablo/gamestore/`
-  * `AppTest.java`: Prueba base de JUnit 5.
-  * `PersistenceTest.java`: Verifica la conexión con HikariCP, ejecución del esquema SQL, DAOs y hashing BCrypt.
-  * `BusinessRulesTest.java`: Comprueba una a una las 6 reglas de negocio (RN-01 a RN-06), el canje de puntos, el bloqueo por mora y el fallback de IA.
-* **Registro de Uso de IA:** `docs/REGISTRO_IA.md`
-  * Tabla exigida por el apartado 4 del PDF del Entregable 2 con las intervenciones de estructuración (3.1), persistencia (3.2), servicios (3.3) e interfaz (3.2/3.3).
-* **Guía de Ejecución y Presentación:** `README.md`
-  * Presenta la descripción del sistema, prerrequisitos (Java 21, Maven), variables de entorno e instrucciones para ejecutar tanto por consola como en VS Code.
+- **El servicio decide** qué pasos forman la transacción. **El DAO solo ejecuta SQL** sobre la conexión que recibe.
+- `asignarClave` usa `WHERE estado = 'DISPONIBLE'`. Si otra operación se adelanta, el `UPDATE` no afecta a ninguna fila, la operación falla y se deshace todo. Así no se puede vender dos veces la misma clave.
+- El test `siFallaUnPasoSeDeshaceTodaLaCompra` lo comprueba: provoca un fallo en el último paso y verifica que la clave sigue DISPONIBLE y que no queda ningún cargo registrado.
 
 ---
 
-## 9. Cómo Iniciar y Ver la Aplicación en Pantalla
+## 5. Base de datos
 
-Existen dos formas directas y sencillas de arrancar la aplicación en Antigravity IDE:
+- **Esquema:** `src/main/resources/sql/schema.sql`. Tiene 8 tablas, con FK, `UNIQUE`, `CHECK` (estados, PEGI, precios mayores que 0 y puntos de 0 o más) e índices para las consultas frecuentes.
+- **Conexión:** `persistence/DatabaseConnection.java`. Usa el `DB_URL` de los tests si existe. Si no, intenta MySQL con los datos del `.env` y, si MySQL no responde en 3 s, usa H2 en `./data/`.
+- **Creación automática:** `persistence/SchemaInitializer.java`. Si la BBDD está vacía, ejecuta `schema.sql` y `data.sql` y crea las cuentas de prueba con hash BCrypt, todo en una única transacción. Si la BBDD es de la versión anterior, añade las columnas nuevas.
+- **Diagrama:** [modelo-datos/README.md](modelo-datos/README.md).
 
-### Método A: Terminal integrada de Antigravity IDE (Directo y sin esperas)
-1. En el menú superior de Antigravity IDE, abre **Terminal** -> **New Terminal** (o pulsa Ctrl + `).
-2. Escribe:
-   ```powershell
-   .\ejecutar.bat
-   ```
-3. Pulsa Enter. Se abrirá inmediatamente la ventana gráfica del programa.
+---
 
-### Método B: Ejecutar con F5 en Antigravity IDE
-1. Abre el archivo `Launcher.java` ubicado en `src/main/java/com/pablo/gamestore/Launcher.java`.
-2. Pulsa en el botón **"Run"** que aparece encima de `main` o pulsa la tecla **`F5`**.
-3. Se abrirá la ventana gráfica del **Login** con el tema oscuro.
+## 6. Servicios (capa de negocio)
 
+| Servicio | Responsabilidad |
+|---|---|
+| `AuthService` | Login (admin o cliente) y registro con validaciones y contraseña fuerte. |
+| `TiendaService` | Catálogo, filtros, compra, alquiler y reserva. |
+| `BibliotecaService` | Biblioteca del cliente, historial, prórroga y reactivación. Cada pago queda registrado como transacción y suma puntos. |
+| `VencimientoService` | Proceso automático de caducidades: suspensión (RN-02), revocación (RN-03) y reasignación a la cola (RN-04). Se ejecuta al arrancar, cada 15 min y al abrir la biblioteca. |
+| `AdminService` | Catálogo, lotes de claves, colas, cuentas, métricas y auditoría. Cada método comprueba el rol admin (RF-10). |
+| `IaService` + `ia/GeminiClient` | Autocompletar la ficha (RF-03) y recomendar títulos (RF-04) con el modelo `gemini-3.5-flash-lite` (configurable en `.env`). La IA no puede inventar juegos: solo se aceptan ids que existan en el catálogo. |
+| `CalculadoraImportes` | Importes, descuentos, recargos, puntos y fechas, sin acceso a la BBDD. |
+| `AsignadorReservas` | RN-04 implementada en un solo sitio. |
+| `ServicioBase` | Convierte las excepciones en `OperationResult` con un mensaje para el usuario. |
+
+---
+
+## 7. Seguridad
+
+- **Contraseñas:** se guardan con `security/PasswordUtil` (BCrypt, coste 12, salt aleatorio). Nunca se guardan en texto claro.
+- **Registro:** `security/PasswordPolicy` exige 8 caracteres o más con mayúscula, minúscula, número y símbolo. Las cuentas de prueba no se ven afectadas.
+- **Login:** el mensaje de error es el mismo si falla el usuario o la contraseña, para no revelar qué usuarios existen.
+- **Roles (RF-10):** se comprueban dos veces, en `ViewNavigator` (pantallas) y en `AdminService` (`SessionContext.exigirAdmin()`).
+- **Propiedad:** un cliente no puede prorrogar ni reactivar un alquiler que no es suyo (`BibliotecaService.cargarAlquilerDelCliente`).
+- **SQL:** todas las consultas usan `PreparedStatement`, lo que evita la inyección SQL.
+- **Secretos:** la API key de Gemini se lee del `.env` (no se sube a Git) y viaja en la cabecera `x-goog-api-key`, no en la URL.
+
+---
+
+## 8. Pruebas
+
+```
+mvn test
+```
+
+| Clase de test | Qué prueba |
+|---|---|
+| `model/AlquilerDetalleTest` | Días de demora, recargo, cortesía de 72 h y semáforo, con fechas fijas. |
+| `service/CalculadoraImportesTest` | Puntos, canje, total nunca negativo, semanas de 7 días. |
+| `security/PasswordTest` | BCrypt con salt y política de contraseñas. |
+| `service/ReglasNegocioIntegracionTest` | RN-01…RN-06, CL-01…CL-05, RF-10 y la propiedad de los alquileres, contra H2 en memoria. |

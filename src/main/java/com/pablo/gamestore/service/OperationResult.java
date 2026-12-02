@@ -1,41 +1,42 @@
 package com.pablo.gamestore.service;
 
 /**
- * Encapsula el resultado de cualquier operación de negocio,
- * permitiendo devolver estado de éxito, mensaje descriptivo y datos asociados.
+ * Resultado de una operación de negocio: éxito o error, mensaje para el usuario
+ * y, opcionalmente, el dato producido. Así la interfaz nunca recibe excepciones.
  */
-public class OperationResult<T> {
-    private final boolean success;
-    private final String message;
-    private final T data;
+public final class OperationResult<T> {
 
-    private OperationResult(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
+    private final boolean exito;
+    private final String mensaje;
+    private final T dato;
+
+    private OperationResult(boolean exito, String mensaje, T dato) {
+        this.exito = exito;
+        this.mensaje = mensaje;
+        this.dato = dato;
     }
 
-    public static <T> OperationResult<T> ok(String message, T data) {
-        return new OperationResult<>(true, message, data);
+    public static <T> OperationResult<T> ok(String mensaje, T dato) {
+        return new OperationResult<>(true, mensaje, dato);
     }
 
-    public static <T> OperationResult<T> ok(String message) {
-        return new OperationResult<>(true, message, null);
+    public static <T> OperationResult<T> ok(String mensaje) {
+        return new OperationResult<>(true, mensaje, null);
     }
 
-    public static <T> OperationResult<T> error(String message) {
-        return new OperationResult<>(false, message, null);
+    public static <T> OperationResult<T> error(String mensaje) {
+        return new OperationResult<>(false, mensaje, null);
     }
 
     public boolean isSuccess() {
-        return success;
+        return exito;
     }
 
     public String getMessage() {
-        return message;
+        return mensaje;
     }
 
     public T getData() {
-        return data;
+        return dato;
     }
 }

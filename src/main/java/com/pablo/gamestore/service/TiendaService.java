@@ -1,8 +1,34 @@
 package com.pablo.gamestore.service;
 
-import com.pablo.gamestore.dao.*;
-import com.pablo.gamestore.model.*;
-import com.pablo.gamestore.util.DatabaseConnection;
+import com.pablo.gamestore.dao.AlquilerDetalleDAO;
+import com.pablo.gamestore.dao.BibliotecaDAO;
+import com.pablo.gamestore.dao.ClaveDigitalDAO;
+import com.pablo.gamestore.dao.ClienteDAO;
+import com.pablo.gamestore.dao.ReservaDAO;
+import com.pablo.gamestore.dao.TransaccionDAO;
+import com.pablo.gamestore.dao.VideojuegoDAO;
+import com.pablo.gamestore.dao.jdbc.AlquilerDetalleDAOImpl;
+import com.pablo.gamestore.dao.jdbc.BibliotecaDAOImpl;
+import com.pablo.gamestore.dao.jdbc.ClaveDigitalDAOImpl;
+import com.pablo.gamestore.dao.jdbc.ClienteDAOImpl;
+import com.pablo.gamestore.dao.jdbc.ReservaDAOImpl;
+import com.pablo.gamestore.dao.jdbc.TransaccionDAOImpl;
+import com.pablo.gamestore.dao.jdbc.VideojuegoDAOImpl;
+import com.pablo.gamestore.dto.BibliotecaItemDTO;
+import com.pablo.gamestore.dto.ContextoClienteDTO;
+import com.pablo.gamestore.dto.ImporteDTO;
+import com.pablo.gamestore.model.AlquilerDetalle;
+import com.pablo.gamestore.model.ClaveDigital;
+import com.pablo.gamestore.model.Cliente;
+import com.pablo.gamestore.model.EstadoClave;
+import com.pablo.gamestore.model.EstadoReserva;
+import com.pablo.gamestore.model.LineaTransaccion;
+import com.pablo.gamestore.model.ReglasNegocio;
+import com.pablo.gamestore.model.Reserva;
+import com.pablo.gamestore.model.TipoTransaccion;
+import com.pablo.gamestore.model.Transaccion;
+import com.pablo.gamestore.model.Videojuego;
+import com.pablo.gamestore.util.Formatos;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -10,15 +36,14 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Servicio encargado de la operativa de Tienda y Catálogo:
- * compras definitivas, alquileres semanales y reservas FIFO (CU-03, CU-05, CU-06, RN-01, RN-02, RN-05, RN-06).
+ * Tienda y catálogo: compra definitiva, alquiler semanal y cola de reservas
+ * (CU-03, CU-05, CU-06, RF-06, RF-07, RF-09, RN-01, RN-03, RN-04, RN-05, RN-06, CL-01).
  */
-public class TiendaService {
-
-    public static final BigDecimal DESCUENTO_PUNTOS = new BigDecimal("5.00");
-    public static final int PUNTOS_REQUERIDOS_CANJE = 100;
+public class TiendaService extends ServicioBase {
 
     private final VideojuegoDAO videojuegoDAO;
     private final ClaveDigitalDAO claveDigitalDAO;
@@ -26,258 +51,217 @@ public class TiendaService {
     private final TransaccionDAO transaccionDAO;
     private final AlquilerDetalleDAO alquilerDetalleDAO;
     private final ReservaDAO reservaDAO;
+    private final BibliotecaDAO bibliotecaDAO;
 
     public TiendaService() {
-        this(new VideojuegoDAOImpl(), new ClaveDigitalDAOImpl(), new ClienteDAOImpl(),
-             new TransaccionDAOImpl(), new AlquilerDetalleDAOImpl(), new ReservaDAOImpl());
+        this(new VideojuegoDAOImpl(), new ClaveDigitalDAOImpl(), new ClienteDAOImpl(), new TransaccionDAOImpl(),
+                new AlquilerDetalleDAOImpl(), new ReservaDAOImpl(), new BibliotecaDAOImpl());
     }
 
-    public TiendaService(VideojuegoDAO videojuegoDAO, ClaveDigitalDAO claveDigitalDAO,
-                         ClienteDAO clienteDAO, TransaccionDAO transaccionDAO,
-                         AlquilerDetalleDAO alquilerDetalleDAO, ReservaDAO reservaDAO) {
+    public TiendaService(VideojuegoDAO videojuegoDAO, ClaveDigitalDAO claveDigitalDAO, ClienteDAO clienteDAO,
+                         TransaccionDAO transaccionDAO, AlquilerDetalleDAO alquilerDetalleDAO,
+                         ReservaDAO reservaDAO, BibliotecaDAO bibliotecaDAO) {
         this.videojuegoDAO = videojuegoDAO;
         this.claveDigitalDAO = claveDigitalDAO;
         this.clienteDAO = clienteDAO;
         this.transaccionDAO = transaccionDAO;
         this.alquilerDetalleDAO = alquilerDetalleDAO;
         this.reservaDAO = reservaDAO;
+        this.bibliotecaDAO = bibliotecaDAO;
     }
 
-    public List<Videojuego> getCatalogo(boolean soloActivos) {
-        return videojuegoDAO.findAll(soloActivos);
+    // ------------------------------------------------------------------
+    // Consultas del catálogo
+    // ------------------------------------------------------------------
+
+    public List<Videojuego> getCatalogo() {
+        return leer(conn -> videojuegoDAO.findAll(conn, true));
     }
 
-    public List<Videojuego> buscarVideojuegos(String query, String genero) {
-        return videojuegoDAO.search(query, genero);
+    /** Filtro tradicional por texto, género y rango de precio (también es el plan B si falla la IA, CL-04). */
+    public List<Videojuego> buscar(String texto, String genero, BigDecimal precioMin, BigDecimal precioMax) {
+        return leer(conn -> videojuegoDAO.buscar(conn, texto, genero, precioMin, precioMax));
     }
 
-    public Optional<Videojuego> getDetalleVideojuego(int videojuegoId) {
-        return videojuegoDAO.findById(videojuegoId);
+    public List<String> getGeneros() {
+        return leer(videojuegoDAO::findGeneros);
     }
 
-    /**
-     * Procesa la compra definitiva de un videojuego (CU-06, RF-06, RN-05, RN-06).
-     */
-    public OperationResult<Transaccion> comprarVideojuego(int clienteId, int videojuegoId, boolean canjearPuntos) {
-        // 1. Validar cliente existente
-        Optional<Cliente> clienteOpt = clienteDAO.findById(clienteId);
-        if (clienteOpt.isEmpty()) {
-            return OperationResult.error("El cliente especificado no existe.");
-        }
-        Cliente cliente = clienteOpt.get();
+    /** Estado del cliente respecto al catálogo (3 consultas en total, no una por juego). */
+    public ContextoClienteDTO getContextoCliente(int clienteId) {
+        return leer(conn -> {
+            Cliente cliente = clienteDAO.findById(conn, clienteId)
+                    .orElseThrow(() -> new BusinessException("El cliente no existe."));
+            Set<Integer> enBiblioteca = bibliotecaDAO.findItemsCliente(conn, clienteId).stream()
+                    .map(BibliotecaItemDTO::getVideojuegoId).collect(Collectors.toSet());
+            List<Reserva> pendientes = reservaDAO.findByCliente(conn, clienteId).stream()
+                    .filter(r -> r.getEstadoReserva() == EstadoReserva.PENDIENTE).toList();
+            Set<Integer> apartados = pendientes.stream().filter(Reserva::tieneClaveApartada)
+                    .map(Reserva::getVideojuegoId).collect(Collectors.toSet());
+            Set<Integer> enCola = pendientes.stream().filter(r -> !r.tieneClaveApartada())
+                    .map(Reserva::getVideojuegoId).collect(Collectors.toSet());
+            int vigentes = alquilerDetalleDAO.contarAlquileresVigentes(conn, clienteId);
+            return new ContextoClienteDTO(cliente, enBiblioteca, enCola, apartados, vigentes);
+        });
+    }
 
-        // 2. Validar videojuego existente y activo
-        Optional<Videojuego> juegoOpt = videojuegoDAO.findById(videojuegoId);
-        if (juegoOpt.isEmpty() || !juegoOpt.get().isActivo()) {
-            return OperationResult.error("El videojuego no está disponible en catálogo.");
-        }
-        Videojuego juego = juegoOpt.get();
+    /** Desglose que se muestra en el diálogo de confirmación antes de pagar. */
+    public ImporteDTO presupuestoCompra(Videojuego juego, boolean canjear, int puntosCliente) {
+        return CalculadoraImportes.calcular(juego.getPrecioVenta(), BigDecimal.ZERO, canjear, puntosCliente);
+    }
 
-        // 3. Regla RN-06: No duplicidad en biblioteca
-        if (alquilerDetalleDAO.tieneLicenciaActiva(clienteId, videojuegoId)) {
-            return OperationResult.error("Ya dispones de una licencia activa para este videojuego en tu biblioteca (RN-06).");
-        }
+    public ImporteDTO presupuestoAlquiler(Videojuego juego, int semanas, boolean canjear, int puntosCliente) {
+        return CalculadoraImportes.calcular(
+                CalculadoraImportes.precioSemanas(juego.getPrecioAlquilerSemana(), semanas),
+                BigDecimal.ZERO, canjear, puntosCliente);
+    }
 
-        Connection conn = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false); // Inicio transacción ACID (RNF-03, CL-05)
+    // ------------------------------------------------------------------
+    // CU-06 Comprar licencia permanente
+    // ------------------------------------------------------------------
 
-            // 4. Regla CL-01: Comprobar existencia de clave disponible
-            Optional<ClaveDigital> claveOpt = claveDigitalDAO.findPrimeraDisponible(videojuegoId, conn);
-            if (claveOpt.isEmpty()) {
-                conn.rollback();
-                return OperationResult.error("No hay claves disponibles para este título. Puedes unirte a la lista de espera (CL-01).");
+    public OperationResult<Transaccion> comprar(int clienteId, int videojuegoId, boolean canjearPuntos) {
+        return ejecutar(() -> enTransaccion(conn -> {
+            Cliente cliente = cargarCliente(conn, clienteId);
+            Videojuego juego = cargarJuegoActivo(conn, videojuegoId);
+            comprobarNoDuplicado(conn, clienteId, videojuegoId);
+
+            Optional<Reserva> reserva = reservaDAO.findApartadaDeCliente(conn, clienteId, videojuegoId);
+            ClaveDigital clave = obtenerClave(conn, videojuegoId, reserva);
+            int claveId = clave.getId();
+            ImporteDTO importe = CalculadoraImportes.calcular(juego.getPrecioVenta(), BigDecimal.ZERO,
+                    canjearPuntos, cliente.getPuntosFidelidad());
+
+            asignarClave(conn, claveId, EstadoClave.ASIGNADA);
+            Transaccion t = nuevaTransaccion(clienteId, TipoTransaccion.VENTA, importe,
+                    new LineaTransaccion(videojuegoId, 1, juego.getPrecioVenta()), claveId);
+            transaccionDAO.insert(conn, t);
+            aplicarPuntos(conn, clienteId, importe);
+            if (reserva.isPresent()) {
+                reservaDAO.completar(conn, reserva.get().getId());
             }
-            ClaveDigital clave = claveOpt.get();
 
-            // 5. Cómputo de importe y puntos (RN-05)
-            BigDecimal subtotal = juego.getPrecioVenta();
-            BigDecimal total = subtotal;
-            int puntosUsados = 0;
+            return OperationResult.ok("Compra completada. Tu clave de " + juego.getTitulo() + " es " + clave.getCodigoActivacion()
+                    + ". Has ganado " + importe.puntosGanados() + " puntos.", t);
+        }));
+    }
 
-            if (canjearPuntos && cliente.getPuntosFidelidad() >= PUNTOS_REQUERIDOS_CANJE) {
-                total = subtotal.subtract(DESCUENTO_PUNTOS);
-                if (total.compareTo(BigDecimal.ZERO) < 0) {
-                    total = BigDecimal.ZERO;
+    // ------------------------------------------------------------------
+    // CU-03 Contratar alquiler temporal
+    // ------------------------------------------------------------------
+
+    public OperationResult<Transaccion> alquilar(int clienteId, int videojuegoId, int semanas, boolean canjearPuntos) {
+        return ejecutar(() -> {
+            CalculadoraImportes.validarSemanas(semanas);
+            OperationResult<Transaccion> resultado = enTransaccion(conn -> {
+                Cliente cliente = cargarCliente(conn, clienteId);
+                if (!cliente.puedeAlquilar()) {
+                    throw new BusinessException("Tu cuenta tiene una restricción por impago de un alquiler anterior (RN-03). "
+                            + "Contacta con el administrador para regularizarla.");
                 }
-                puntosUsados = PUNTOS_REQUERIDOS_CANJE;
-            }
-
-            int puntosGanados = total.intValue(); // 1 punto por cada euro gastado
-            int saldoPuntosFinal = cliente.getPuntosFidelidad() - puntosUsados + puntosGanados;
-
-            // 6. Asignar clave digital permanente
-            claveDigitalDAO.updateEstado(clave.getId(), EstadoClave.ASIGNADA, conn);
-
-            // 7. Registrar Transacción
-            Transaccion trans = new Transaccion(0, clienteId, null, LocalDateTime.now(), TipoTransaccion.VENTA, total);
-            LineaTransaccion linea = new LineaTransaccion(0, 0, videojuegoId, 1, subtotal);
-            trans.agregarLinea(linea);
-
-            int transId = transaccionDAO.save(trans, conn);
-            if (transId <= 0) {
-                conn.rollback();
-                return OperationResult.error("Error al registrar la transacción de compra.");
-            }
-
-            // 8. Actualizar saldo de puntos de fidelidad del cliente
-            clienteDAO.updatePuntos(clienteId, saldoPuntosFinal, conn);
-
-            conn.commit(); // Confirmación atómica
-            trans.setId(transId);
-            cliente.setPuntosFidelidad(saldoPuntosFinal);
-
-            return OperationResult.ok("¡Compra realizada con éxito! Clave asignada: " + clave.getCodigoActivacion(), trans);
-
-        } catch (Exception e) {
-            if (conn != null) {
-                try { conn.rollback(); } catch (SQLException ignored) {}
-            }
-            return OperationResult.error("Error inesperado al procesar la compra: " + e.getMessage());
-        } finally {
-            if (conn != null) {
-                try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ignored) {}
-            }
-        }
-    }
-
-    /**
-     * Procesa la contratación de un alquiler temporal por semanas (CU-03, RF-07, RN-01, RN-02, RN-03, RN-05, RN-06).
-     */
-    public OperationResult<Transaccion> alquilarVideojuego(int clienteId, int videojuegoId, int semanas, boolean canjearPuntos) {
-        if (semanas <= 0) {
-            return OperationResult.error("Debes contratar al menos 1 semana de alquiler.");
-        }
-
-        // 1. Validar cliente existente
-        Optional<Cliente> clienteOpt = clienteDAO.findById(clienteId);
-        if (clienteOpt.isEmpty()) {
-            return OperationResult.error("El cliente especificado no existe.");
-        }
-        Cliente cliente = clienteOpt.get();
-
-        // 2. Regla RN-03: Validación de sanciones por impagos previos
-        if (!cliente.puedeAlquilar()) {
-            return OperationResult.error("Tu cuenta está temporalmente sancionada por impagos prolongados de alquiler (RN-03).");
-        }
-
-        // 3. Regla RN-01: Límite de 2 alquileres simultáneos
-        if (alquilerDetalleDAO.countAlquileresActivosCliente(clienteId) >= 2) {
-            return OperationResult.error("No puedes mantener más de 2 alquileres temporales activos simultáneos (RN-01).");
-        }
-
-        // 4. Regla RN-06: No duplicidad en biblioteca
-        if (alquilerDetalleDAO.tieneLicenciaActiva(clienteId, videojuegoId)) {
-            return OperationResult.error("Ya tienes una licencia activa para este videojuego en tu biblioteca (RN-06).");
-        }
-
-        // 5. Validar videojuego existente
-        Optional<Videojuego> juegoOpt = videojuegoDAO.findById(videojuegoId);
-        if (juegoOpt.isEmpty() || !juegoOpt.get().isActivo()) {
-            return OperationResult.error("El videojuego no está disponible en catálogo.");
-        }
-        Videojuego juego = juegoOpt.get();
-
-        Connection conn = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false); // Transacción atómica
-
-            // 6. Regla CL-01: Verificar clave disponible
-            Optional<ClaveDigital> claveOpt = claveDigitalDAO.findPrimeraDisponible(videojuegoId, conn);
-            if (claveOpt.isEmpty()) {
-                conn.rollback();
-                return OperationResult.error("Sin claves disponibles en este momento. Puedes solicitar una reserva en lista de espera (CL-01).");
-            }
-            ClaveDigital clave = claveOpt.get();
-
-            // 7. Cómputo de fecha límite (RN-02: semanas exactas de 7 días) y precio
-            LocalDateTime fechaLimite = LocalDateTime.now().plusDays(semanas * 7L);
-            BigDecimal subtotal = juego.getPrecioAlquilerSemana().multiply(BigDecimal.valueOf(semanas));
-            BigDecimal total = subtotal;
-            int puntosUsados = 0;
-
-            if (canjearPuntos && cliente.getPuntosFidelidad() >= PUNTOS_REQUERIDOS_CANJE) {
-                total = subtotal.subtract(DESCUENTO_PUNTOS);
-                if (total.compareTo(BigDecimal.ZERO) < 0) {
-                    total = BigDecimal.ZERO;
+                if (alquilerDetalleDAO.contarAlquileresVigentes(conn, clienteId) >= ReglasNegocio.MAX_ALQUILERES_SIMULTANEOS) {
+                    throw new BusinessException("Ya tienes " + ReglasNegocio.MAX_ALQUILERES_SIMULTANEOS
+                            + " alquileres activos, que es el máximo permitido (RN-01).");
                 }
-                puntosUsados = PUNTOS_REQUERIDOS_CANJE;
+                Videojuego juego = cargarJuegoActivo(conn, videojuegoId);
+                comprobarNoDuplicado(conn, clienteId, videojuegoId);
+
+                Optional<Reserva> reserva = reservaDAO.findApartadaDeCliente(conn, clienteId, videojuegoId);
+                ClaveDigital clave = obtenerClave(conn, videojuegoId, reserva);
+                int claveId = clave.getId();
+                ImporteDTO importe = CalculadoraImportes.calcular(
+                        CalculadoraImportes.precioSemanas(juego.getPrecioAlquilerSemana(), semanas),
+                        BigDecimal.ZERO, canjearPuntos, cliente.getPuntosFidelidad());
+                LocalDateTime fechaLimite = CalculadoraImportes.sumarSemanas(LocalDateTime.now(), semanas);
+
+                asignarClave(conn, claveId, EstadoClave.EN_ALQUILER);
+                Transaccion t = nuevaTransaccion(clienteId, TipoTransaccion.ALQUILER, importe,
+                        new LineaTransaccion(videojuegoId, semanas, juego.getPrecioAlquilerSemana()), claveId);
+                transaccionDAO.insert(conn, t);
+                alquilerDetalleDAO.insert(conn, new AlquilerDetalle(t.getId(), claveId, fechaLimite));
+                aplicarPuntos(conn, clienteId, importe);
+                if (reserva.isPresent()) {
+                    reservaDAO.completar(conn, reserva.get().getId());
+                }
+
+                return OperationResult.ok("Alquiler contratado hasta el " + Formatos.fechaHora(fechaLimite)
+                        + ". Tu clave es " + clave.getCodigoActivacion() + ".", t);
+            });
+            return resultado;
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // CU-05 Reservar título sin claves disponibles
+    // ------------------------------------------------------------------
+
+    public OperationResult<Reserva> reservar(int clienteId, int videojuegoId) {
+        return ejecutar(() -> enTransaccion(conn -> {
+            cargarCliente(conn, clienteId);
+            Videojuego juego = cargarJuegoActivo(conn, videojuegoId);
+            comprobarNoDuplicado(conn, clienteId, videojuegoId);
+            if (reservaDAO.tieneReservaPendiente(conn, clienteId, videojuegoId)) {
+                throw new BusinessException("Ya estás en la lista de espera de este título.");
             }
-
-            int puntosGanados = total.intValue();
-            int saldoPuntosFinal = cliente.getPuntosFidelidad() - puntosUsados + puntosGanados;
-
-            // 8. Actualizar estado de clave a EN_ALQUILER
-            claveDigitalDAO.updateEstado(clave.getId(), EstadoClave.EN_ALQUILER, conn);
-
-            // 9. Registrar transacción de alquiler
-            Transaccion trans = new Transaccion(0, clienteId, null, LocalDateTime.now(), TipoTransaccion.ALQUILER, total);
-            LineaTransaccion linea = new LineaTransaccion(0, 0, videojuegoId, 1, subtotal);
-            trans.agregarLinea(linea);
-
-            int transId = transaccionDAO.save(trans, conn);
-            if (transId <= 0) {
-                conn.rollback();
-                return OperationResult.error("Error al registrar la transacción de alquiler.");
+            if (juego.hayStock()) {
+                throw new BusinessException("Hay claves disponibles: puedes comprarlo o alquilarlo directamente.");
             }
+            Reserva r = new Reserva(0, clienteId, videojuegoId, LocalDateTime.now(), EstadoReserva.PENDIENTE);
+            reservaDAO.insert(conn, r);
+            return OperationResult.ok("Te has apuntado a la lista de espera de " + juego.getTitulo()
+                    + ". La primera clave que quede libre se apartará para ti por orden de llegada.", r);
+        }));
+    }
 
-            // 10. Registrar registro satélite AlquilerDetalle (1:1)
-            AlquilerDetalle detalle = new AlquilerDetalle(0, transId, clave.getId(), fechaLimite, BigDecimal.ZERO, EstadoLicencia.ACTIVO);
-            int detalleId = alquilerDetalleDAO.save(detalle, conn);
-            if (detalleId <= 0) {
-                conn.rollback();
-                return OperationResult.error("Error al registrar el detalle de vigencia del alquiler.");
-            }
+    // ------------------------------------------------------------------
+    // Pasos comunes de compra y alquiler (antes duplicados en los dos métodos)
+    // ------------------------------------------------------------------
 
-            // 11. Actualizar puntos del cliente
-            clienteDAO.updatePuntos(clienteId, saldoPuntosFinal, conn);
+    private Cliente cargarCliente(Connection conn, int clienteId) throws SQLException {
+        return clienteDAO.findById(conn, clienteId)
+                .orElseThrow(() -> new BusinessException("El cliente no existe."));
+    }
 
-            conn.commit();
-            trans.setId(transId);
-            detalle.setId(detalleId);
-            trans.setAlquilerDetalle(detalle);
+    private Videojuego cargarJuegoActivo(Connection conn, int videojuegoId) throws SQLException {
+        return videojuegoDAO.findById(conn, videojuegoId)
+                .filter(Videojuego::isActivo)
+                .orElseThrow(() -> new BusinessException("El videojuego no está disponible en el catálogo."));
+    }
 
-            return OperationResult.ok("Alquiler contratado con éxito hasta el " + fechaLimite.toLocalDate() + ". Clave: " + clave.getCodigoActivacion(), trans);
-
-        } catch (Exception e) {
-            if (conn != null) {
-                try { conn.rollback(); } catch (SQLException ignored) {}
-            }
-            return OperationResult.error("Error al procesar el alquiler: " + e.getMessage());
-        } finally {
-            if (conn != null) {
-                try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ignored) {}
-            }
+    /** RN-06: no se puede adquirir ni alquilar un título del que ya se tiene licencia vigente. */
+    private void comprobarNoDuplicado(Connection conn, int clienteId, int videojuegoId) throws SQLException {
+        if (alquilerDetalleDAO.tieneLicenciaVigente(conn, clienteId, videojuegoId)) {
+            throw new BusinessException("Ya tienes una licencia vigente de este título en tu biblioteca (RN-06).");
         }
     }
 
-    /**
-     * Inscribe al cliente en la cola de reservas FIFO para un título agotado (CU-05, RF-09).
-     */
-    public OperationResult<Reserva> reservarVideojuego(int clienteId, int videojuegoId) {
-        if (reservaDAO.tieneReservaPendiente(clienteId, videojuegoId)) {
-            return OperationResult.error("Ya tienes una reserva pendiente en cola para este videojuego.");
-        }
+    /** Usa la clave apartada para el cliente (RN-04) o, si no tiene, la primera libre del público (CL-01). */
+    private ClaveDigital obtenerClave(Connection conn, int videojuegoId, Optional<Reserva> reserva) throws SQLException {
+        Optional<ClaveDigital> clave = reserva.isPresent()
+                ? claveDigitalDAO.findById(conn, reserva.get().getClaveDigitalId())
+                : claveDigitalDAO.findPrimeraLibre(conn, videojuegoId);
+        return clave.orElseThrow(() -> new BusinessException(
+                "No quedan claves disponibles de este título. Puedes apuntarte a la lista de espera (CL-01)."));
+    }
 
-        if (alquilerDetalleDAO.tieneLicenciaActiva(clienteId, videojuegoId)) {
-            return OperationResult.error("Ya posees una licencia activa de este título; no es necesario reservarlo.");
+    /** El UPDATE solo funciona si la clave sigue DISPONIBLE: evita entregar la misma clave dos veces. */
+    private void asignarClave(Connection conn, int claveId, EstadoClave nuevoEstado) throws SQLException {
+        if (!claveDigitalDAO.cambiarEstado(conn, claveId, EstadoClave.DISPONIBLE, nuevoEstado)) {
+            throw new BusinessException("La clave acaba de asignarse a otro cliente. Vuelve a intentarlo.");
         }
+    }
 
-        // Si existen claves libres, no se debe poner en lista de espera
-        int disponibles = videojuegoDAO.countClavesDisponibles(videojuegoId);
-        if (disponibles > 0) {
-            return OperationResult.error("Hay claves disponibles en la tienda. Puedes comprar o alquilar directamente.");
+    private void aplicarPuntos(Connection conn, int clienteId, ImporteDTO importe) throws SQLException {
+        if (!clienteDAO.actualizarPuntos(conn, clienteId, importe.puntosCanjeados(), importe.puntosGanados())) {
+            throw new BusinessException("No tienes puntos suficientes para el canje.");
         }
+    }
 
-        Reserva reserva = new Reserva(0, clienteId, videojuegoId, LocalDateTime.now(), EstadoReserva.PENDIENTE);
-        int id = reservaDAO.save(reserva);
-        if (id > 0) {
-            reserva.setId(id);
-            return OperationResult.ok("Te has inscrito con éxito en la lista de espera (orden FIFO). Te avisaremos en cuanto haya stock.", reserva);
-        }
-
-        return OperationResult.error("Error al registrar la solicitud de reserva.");
+    private Transaccion nuevaTransaccion(int clienteId, TipoTransaccion tipo, ImporteDTO importe,
+                                         LineaTransaccion linea, int claveId) {
+        Transaccion t = new Transaccion(0, clienteId, null, LocalDateTime.now(), tipo, importe.total());
+        linea.setClaveDigitalId(claveId);
+        t.agregarLinea(linea);
+        return t;
     }
 }

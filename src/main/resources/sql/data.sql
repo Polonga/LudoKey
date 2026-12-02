@@ -1,20 +1,10 @@
 -- =====================================================================
--- Datos semilla de prueba para Game License Manager
--- Contraseñas por defecto: 'admin123' para admin, 'pablo123' para clientes
--- Hash BCrypt: $2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi (password)
+-- Datos de prueba: catálogo y claves de activación ficticias.
+-- Los usuarios NO están aquí: se insertan desde SchemaInitializer
+-- con su hash BCrypt generado al crear la BBDD (RNF-01).
 -- =====================================================================
 
--- 1. Administrador por defecto
-INSERT INTO usuarios_sistema (username, password_hash, rol) VALUES
-('admin', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN');
-
--- 2. Clientes de prueba
-INSERT INTO clientes (username, password_hash, email, telefono, puntos_fidelidad, sancionado) VALUES
-('pablo', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'pablo@ejemplo.com', '600123456', 120, FALSE),
-('jugador1', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'jugador1@ejemplo.com', '611222333', 45, FALSE),
-('cliente_moroso', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'moroso@ejemplo.com', '699000111', 0, TRUE);
-
--- 3. Catálogo de Videojuegos
+-- 1. Catálogo de Videojuegos
 INSERT INTO videojuegos (titulo, genero, pegi, sinopsis, precio_venta, precio_alquiler_semana, activo) VALUES
 ('The Witcher 3: Wild Hunt', 'RPG', 18, 'Geralt de Rivia, cazador de monstruos a sueldo, emprende un viaje para hallar a la niña de la profecía en un mundo devastado por la guerra.', 29.99, 4.50, TRUE),
 ('Elden Ring', 'Acción / RPG', 16, 'Levántate, Sinluz, y déjate guiar por la gracia para esgrimir el poder del Círculo de Elden y convertirte en el Señor del Círculo en las Tierras Intermedias.', 59.99, 7.00, TRUE),
@@ -24,7 +14,7 @@ INSERT INTO videojuegos (titulo, genero, pegi, sinopsis, precio_venta, precio_al
 ('Stardew Valley', 'Simulación / Rol', 3, 'Acabas de heredar la vieja parcela agrícola de tu abuelo de Stardew Valley. Decídete a empezar una nueva vida en el campo.', 13.99, 2.00, TRUE),
 ('Baldur''s Gate 3', 'RPG por turnos', 18, 'Reúne a tu grupo y regresa a los Reinos Olvidados en una historia de compañerismo, traición, sacrificio y supervivencia.', 59.99, 7.50, TRUE);
 
--- 4. Lotes de Claves Digitales de Activación
+-- 2. Lotes de Claves Digitales de Activación
 -- The Witcher 3 (id: 1)
 INSERT INTO claves_digitales (videojuego_id, codigo_activacion, estado) VALUES
 (1, 'W3-ABCD-1111-WXYZ', 'DISPONIBLE'),

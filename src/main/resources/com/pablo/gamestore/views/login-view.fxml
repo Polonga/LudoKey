@@ -4,72 +4,82 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox alignment="CENTER" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.pablo.gamestore.controller.LoginController"
-      style="-fx-background-color: #121418;" prefWidth="480.0" prefHeight="580.0">
-    <padding>
-        <Insets bottom="30.0" left="40.0" right="40.0" top="30.0" />
-    </padding>
+<!-- CU-01 Iniciar sesión / Registro -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.pablo.gamestore.controller.LoginController"
+           styleClass="login-root">
 
-    <!-- Cabecera -->
-    <VBox alignment="CENTER" spacing="6.0">
-        <Label text="GAME LICENSE MANAGER" styleClass="title-label" />
-        <Label text="Plataforma de Distribución de Videojuegos y Licencias" styleClass="subtitle-label" />
+    <VBox alignment="CENTER" spacing="22.0" maxWidth="440.0">
+        <padding>
+            <Insets top="28.0" right="24.0" bottom="28.0" left="24.0"/>
+        </padding>
+
+        <!-- Marca -->
+        <VBox alignment="CENTER" spacing="6.0">
+            <Label text="LICENCIAS DIGITALES · VENTA Y ALQUILER" styleClass="brand-chip"/>
+            <Label fx:id="lblNombreApp" text="LudoKey" styleClass="login-title"/>
+            <Label text="Compra, alquila por semanas y gestiona tu biblioteca de juegos" styleClass="muted"
+                   wrapText="true"/>
+        </VBox>
+
+        <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="login-card" VBox.vgrow="NEVER" maxHeight="-Infinity">
+            <!-- Pestaña: iniciar sesión -->
+            <Tab text="Iniciar sesión">
+                <VBox spacing="14.0" styleClass="form">
+                    <VBox spacing="6.0">
+                        <Label text="Usuario" styleClass="field-label"/>
+                        <TextField fx:id="txtLoginUser" promptText="Tu nombre de usuario"/>
+                    </VBox>
+                    <VBox spacing="6.0">
+                        <Label text="Contraseña" styleClass="field-label"/>
+                        <PasswordField fx:id="txtLoginPass" promptText="Tu contraseña" onAction="#handleLogin"/>
+                    </VBox>
+                    <Button fx:id="btnLogin" text="Entrar" maxWidth="Infinity" onAction="#handleLogin"
+                            styleClass="btn-primary, btn-lg" defaultButton="true"/>
+
+                    <!-- Modo depuración: accesos rápidos a las cuentas de prueba -->
+                    <VBox spacing="8.0" alignment="CENTER" styleClass="debug-box">
+                        <Label text="Modo depuración · cuentas de prueba" styleClass="debug-label"/>
+                        <HBox spacing="10.0" alignment="CENTER">
+                            <Button text="Cliente: pablo" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                    onAction="#fillPablo" styleClass="btn-ghost, btn-sm"/>
+                            <Button text="Admin: admin" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                    onAction="#fillAdmin" styleClass="btn-ghost, btn-sm"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <!-- Pestaña: crear cuenta (RF-05) -->
+            <Tab text="Crear cuenta">
+                <VBox spacing="12.0" styleClass="form">
+                    <VBox spacing="5.0">
+                        <Label text="Nombre de usuario" styleClass="field-label"/>
+                        <TextField fx:id="txtRegUser" promptText="3–30 caracteres: letras, números, _ . -"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="Correo electrónico" styleClass="field-label"/>
+                        <TextField fx:id="txtRegEmail" promptText="nombre@correo.com"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="Teléfono (opcional)" styleClass="field-label"/>
+                        <TextField fx:id="txtRegTelefono" promptText="600123456"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="Contraseña" styleClass="field-label"/>
+                        <PasswordField fx:id="txtRegPass" promptText="Crea una contraseña segura"/>
+                        <Label fx:id="lblRequisitos" styleClass="hint" wrapText="true"/>
+                    </VBox>
+                    <VBox spacing="5.0">
+                        <Label text="Repite la contraseña" styleClass="field-label"/>
+                        <PasswordField fx:id="txtRegPass2" promptText="Escríbela otra vez" onAction="#handleRegister"/>
+                    </VBox>
+                    <Button fx:id="btnRegister" text="Crear cuenta" maxWidth="Infinity" onAction="#handleRegister"
+                            styleClass="btn-success, btn-lg"/>
+                </VBox>
+            </Tab>
+        </TabPane>
+
+        <Label fx:id="lblMensaje" wrapText="true" styleClass="form-message" maxWidth="Infinity" managed="false" visible="false"/>
     </VBox>
-
-    <!-- Pestañas Login / Registro -->
-    <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="card-panel">
-        <!-- Pestaña 1: Iniciar Sesión -->
-        <Tab text="Iniciar Sesión">
-            <VBox spacing="14.0">
-                <padding>
-                    <Insets top="20.0" bottom="15.0" left="15.0" right="15.0" />
-                </padding>
-                <Label text="Usuario o Correo" style="-fx-font-weight: bold;" />
-                <TextField fx:id="txtLoginUser" promptText="Introduce tu usuario..." />
-
-                <Label text="Contraseña" style="-fx-font-weight: bold;" />
-                <PasswordField fx:id="txtLoginPass" promptText="Introduce tu contraseña..." />
-
-                <Button fx:id="btnLogin" text="Entrar a la Plataforma" maxWidth="Infinity"
-                        onAction="#handleLogin" styleClass="btn-primary" />
-
-                <Separator />
-
-                <Label text="Accesos Rápidos de Prueba (Evaluación):" style="-fx-font-size: 11px; -fx-text-fill: #95a5a6;" />
-                <HBox spacing="10.0">
-                    <Button text="Cliente: pablo" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                            onAction="#fillPablo" styleClass="btn-secondary" style="-fx-font-size: 11px;" />
-                    <Button text="Admin: admin" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                            onAction="#fillAdmin" styleClass="btn-secondary" style="-fx-font-size: 11px;" />
-                </HBox>
-            </VBox>
-        </Tab>
-
-        <!-- Pestaña 2: Crear Cuenta -->
-        <Tab text="Crear Cuenta">
-            <VBox spacing="10.0">
-                <padding>
-                    <Insets top="15.0" bottom="15.0" left="15.0" right="15.0" />
-                </padding>
-                <Label text="Nombre de usuario" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
-                <TextField fx:id="txtRegUser" promptText="Ej. alex_gamer" />
-
-                <Label text="Correo electrónico" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
-                <TextField fx:id="txtRegEmail" promptText="Ej. alex@ejemplo.com" />
-
-                <Label text="Teléfono (opcional)" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
-                <TextField fx:id="txtRegTelefono" promptText="Ej. 611223344" />
-
-                <Label text="Contraseña (mín. 6 caracteres)" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
-                <PasswordField fx:id="txtRegPass" promptText="Crea una contraseña segura..." />
-
-                <Button fx:id="btnRegister" text="Completar Registro" maxWidth="Infinity"
-                        onAction="#handleRegister" styleClass="btn-success" />
-            </VBox>
-        </Tab>
-    </TabPane>
-
-    <!-- Mensaje de estado -->
-    <Label fx:id="lblMensaje" text="" style="-fx-font-weight: bold;" />
-</VBox>
+</StackPane>

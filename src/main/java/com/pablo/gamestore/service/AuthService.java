@@ -1,20 +1,29 @@
 package com.pablo.gamestore.service;
 
 import com.pablo.gamestore.dao.ClienteDAO;
-import com.pablo.gamestore.dao.ClienteDAOImpl;
 import com.pablo.gamestore.dao.UsuarioSistemaDAO;
-import com.pablo.gamestore.dao.UsuarioSistemaDAOImpl;
+import com.pablo.gamestore.dao.jdbc.ClienteDAOImpl;
+import com.pablo.gamestore.dao.jdbc.UsuarioSistemaDAOImpl;
 import com.pablo.gamestore.model.Cliente;
 import com.pablo.gamestore.model.UsuarioSistema;
-import com.pablo.gamestore.util.PasswordUtil;
-import com.pablo.gamestore.util.SessionContext;
+import com.pablo.gamestore.security.PasswordPolicy;
+import com.pablo.gamestore.security.PasswordUtil;
+import com.pablo.gamestore.security.Rol;
+import com.pablo.gamestore.security.SessionContext;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
- * Servicio de autenticación y gestión de credenciales (CU-01, RF-05, RF-10, RNF-01).
+ * Inicio de sesión y registro (CU-01, RF-05, RF-10, RNF-01, CL-03).
  */
-public class AuthService {
+public class AuthService extends ServicioBase {
+
+    private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9_.-]{3,30}$");
+    private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9]{9,15}$");
+    private static final String CREDENCIALES_INCORRECTAS = "Usuario o contraseña incorrectos.";
 
     private final ClienteDAO clienteDAO;
     private final UsuarioSistemaDAO usuarioSistemaDAO;
@@ -29,77 +38,70 @@ public class AuthService {
     }
 
     /**
-     * Autentica a un usuario verificando si es Administrador o Cliente.
+     * Comprueba las credenciales y abre la sesión con el rol correspondiente.
+     * El mensaje de error es el mismo si falla el usuario o la contraseña,
+     * para no revelar qué usuarios existen.
      */
-    public OperationResult<Object> login(String username, String password) {
-        if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
-            return OperationResult.error("Por favor, introduce usuario y contraseña");
-        }
-
-        String userClean = username.trim();
-
-        // 1. Probar credenciales de Administrador
-        Optional<UsuarioSistema> adminOpt = usuarioSistemaDAO.findByUsername(userClean);
-        if (adminOpt.isPresent()) {
-            UsuarioSistema admin = adminOpt.get();
-            if (PasswordUtil.checkPassword(password, admin.getPasswordHash())) {
-                SessionContext.loginAdmin(admin);
-                return OperationResult.ok("Inicio de sesión exitoso como Administrador", admin);
+    public OperationResult<Rol> login(String username, String password) {
+        return ejecutar(() -> {
+            if (username == null || username.isBlank() || password == null || password.isEmpty()) {
+                return OperationResult.error("Introduce usuario y contraseña.");
             }
-        }
+            String usuario = username.trim();
 
-        // 2. Probar credenciales de Cliente
-        Optional<Cliente> clienteOpt = clienteDAO.findByUsername(userClean);
-        if (clienteOpt.isPresent()) {
-            Cliente cliente = clienteOpt.get();
-            if (PasswordUtil.checkPassword(password, cliente.getPasswordHash())) {
-                SessionContext.loginCliente(cliente);
-                return OperationResult.ok("Inicio de sesión exitoso como Cliente", cliente);
+            Optional<UsuarioSistema> admin = leer(conn -> usuarioSistemaDAO.findByUsername(conn, usuario));
+            if (admin.isPresent() && admin.get().esAdmin()
+                    && PasswordUtil.coincide(password, admin.get().getPasswordHash())) {
+                SessionContext.iniciarAdmin(admin.get());
+                return OperationResult.ok("Bienvenido, " + admin.get().getUsername() + ".", Rol.ADMIN);
             }
-        }
 
-        return OperationResult.error("Credenciales incorrectas. Verifica tu usuario y contraseña.");
+            Optional<Cliente> cliente = leer(conn -> clienteDAO.findByUsername(conn, usuario));
+            if (cliente.isPresent() && PasswordUtil.coincide(password, cliente.get().getPasswordHash())) {
+                SessionContext.iniciarCliente(cliente.get());
+                return OperationResult.ok("Bienvenido, " + cliente.get().getUsername() + ".", Rol.CLIENTE);
+            }
+            return OperationResult.error(CREDENCIALES_INCORRECTAS);
+        });
     }
 
-    /**
-     * Registra un nuevo cliente validando unicidad y aplicando hashing BCrypt (CL-03, RNF-01).
-     */
+    /** Autorregistro de clientes con validación de formato, contraseña fuerte y unicidad (CL-03). */
     public OperationResult<Cliente> registrarCliente(String username, String email, String password, String telefono) {
-        if (username == null || username.trim().length() < 3) {
-            return OperationResult.error("El nombre de usuario debe tener al menos 3 caracteres.");
-        }
-        if (email == null || !email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {
-            return OperationResult.error("El correo electrónico no tiene un formato válido.");
-        }
-        if (password == null || password.length() < 6) {
-            return OperationResult.error("La contraseña debe tener un mínimo de 6 caracteres.");
-        }
+        return ejecutar(() -> {
+            String usuario = username == null ? "" : username.trim();
+            String correo = email == null ? "" : email.trim().toLowerCase();
+            String tel = telefono == null ? "" : telefono.replace(" ", "").trim();
 
-        String userClean = username.trim();
-        String emailClean = email.trim().toLowerCase();
+            if (!USERNAME.matcher(usuario).matches()) {
+                return OperationResult.error("El usuario debe tener entre 3 y 30 caracteres (letras, números, _ . -).");
+            }
+            if (correo.length() > 100 || !EMAIL.matcher(correo).matches()) {
+                return OperationResult.error("El correo electrónico no tiene un formato válido.");
+            }
+            if (!tel.isEmpty() && !TELEFONO.matcher(tel).matches()) {
+                return OperationResult.error("El teléfono debe tener entre 9 y 15 dígitos (puede empezar por +).");
+            }
+            List<String> fallos = PasswordPolicy.incumplimientos(password);
+            if (!fallos.isEmpty()) {
+                return OperationResult.error("La contraseña necesita: " + String.join(", ", fallos) + ".");
+            }
 
-        // Validar unicidad (CL-03)
-        if (clienteDAO.findByUsername(userClean).isPresent() || usuarioSistemaDAO.findByUsername(userClean).isPresent()) {
-            return OperationResult.error("El nombre de usuario ya está registrado.");
-        }
-        if (clienteDAO.findByEmail(emailClean).isPresent()) {
-            return OperationResult.error("El correo electrónico ya está en uso.");
-        }
+            Cliente nuevo = new Cliente(0, usuario, PasswordUtil.hash(password), correo,
+                    tel.isEmpty() ? null : tel, 0, false);
 
-        String hash = PasswordUtil.hashPassword(password);
-        Cliente nuevo = new Cliente(0, userClean, hash, emailClean, telefono != null ? telefono.trim() : "", 0, false);
-
-        int id = clienteDAO.save(nuevo);
-        if (id > 0) {
-            nuevo.setId(id);
-            SessionContext.loginCliente(nuevo);
-            return OperationResult.ok("Registro completado con éxito.", nuevo);
-        }
-
-        return OperationResult.error("Error en base de datos al registrar el usuario.");
-    }
-
-    public void cerrarSesion() {
-        SessionContext.logout();
+            enTransaccion(conn -> {
+                // Unicidad comprobada en la aplicación (mensaje claro) y en la BBDD (UNIQUE, por si acaso)
+                if (clienteDAO.findByUsername(conn, usuario).isPresent()
+                        || usuarioSistemaDAO.findByUsername(conn, usuario).isPresent()) {
+                    throw new BusinessException("Ese nombre de usuario ya está registrado.");
+                }
+                if (clienteDAO.findByEmail(conn, correo).isPresent()) {
+                    throw new BusinessException("Ese correo electrónico ya está en uso.");
+                }
+                return clienteDAO.insert(conn, nuevo);
+            });
+            SessionContext.iniciarCliente(nuevo);
+            return OperationResult.ok("Cuenta creada correctamente.", nuevo);
+        });
     }
 }

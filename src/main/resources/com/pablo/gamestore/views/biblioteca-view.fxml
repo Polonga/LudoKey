@@ -4,43 +4,115 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.pablo.gamestore.controller.BibliotecaController"
-      style="-fx-background-color: #121418;" prefWidth="1150.0" prefHeight="750.0">
+<!-- Pantalla "Mi Biblioteca" y gestión de licencias (apartado 6.13.2; CU-04, RF-08, RNF-06) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.pablo.gamestore.controller.BibliotecaController"
+            styleClass="app-root">
 
-    <!-- Barra Superior -->
-    <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="navbar">
-        <Label text="MI BIBLIOTECA" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #3498db;" />
-        <Region HBox.hgrow="ALWAYS" />
-        <Label fx:id="lblUsuario" text="Usuario: pablo" styleClass="user-badge" />
-        <Label fx:id="lblPuntos" text="Puntos: 0 pts" styleClass="points-badge" />
-        <Button text="Volver a la Tienda" onAction="#handleVolverTienda" styleClass="btn-primary" />
-        <Button text="Cerrar Sesión" onAction="#handleLogout" styleClass="btn-secondary" />
-    </HBox>
-
-    <VBox spacing="16.0" VBox.vgrow="ALWAYS">
-        <padding>
-            <Insets top="10.0" right="24.0" bottom="20.0" left="24.0" />
-        </padding>
-
-        <!-- Panel de Leyenda del Semáforo (RNF-06) -->
-        <HBox spacing="18.0" alignment="CENTER_LEFT" styleClass="card-panel" style="-fx-padding: 10px 16px;">
-            <Label text="Código de Semáforo (RNF-06):" style="-fx-font-weight: bold; -fx-text-fill: #ecf0f1;" />
-            <Label text="VERDE: Permanente o &gt;2 días" styleClass="semaforo-verde" />
-            <Label text="NARANJA: Vence en ≤2 días" styleClass="semaforo-naranja" />
-            <Label text="ROJO: Demora en cortesía (1,50 €/día)" styleClass="semaforo-rojo" />
-            <Region HBox.hgrow="ALWAYS" />
-            <Button text="Actualizar Vencimientos" onAction="#handleActualizarVencimientos" styleClass="btn-secondary" />
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="navbar">
+            <Label fx:id="lblMarca" text="LudoKey" styleClass="brand"/>
+            <Region prefWidth="18.0"/>
+            <!-- Selector de sección: la actual va resaltada y no se puede pulsar -->
+            <HBox styleClass="nav-group" alignment="CENTER_LEFT" spacing="4.0">
+                <Button text="🛒  Tienda" onAction="#handleVolverTienda" styleClass="nav-link" focusTraversable="false"/>
+                <Button text="📚  Mi Biblioteca" styleClass="nav-link, nav-link-active" focusTraversable="false" mouseTransparent="true"/>
+            </HBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblSancion" text="Cuenta restringida" styleClass="chip, chip-danger" visible="false" managed="false"/>
+            <Label fx:id="lblPuntos" styleClass="chip, chip-points"/>
+            <Label fx:id="lblUsuario" styleClass="chip, chip-user"/>
+            <Button text="Cerrar sesión" onAction="#handleLogout" styleClass="btn-ghost, btn-sm" focusTraversable="false"/>
         </HBox>
+    </top>
 
-        <!-- Lista / Tarjetas de Juegos de la Biblioteca -->
-        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
-                    style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
-            <VBox fx:id="vboxItems" spacing="12.0" style="-fx-background-color: transparent;">
-                <padding>
-                    <Insets top="4.0" right="4.0" bottom="12.0" left="4.0" />
-                </padding>
+    <center>
+        <VBox spacing="14.0">
+            <padding>
+                <Insets top="18.0" right="26.0" bottom="18.0" left="26.0"/>
+            </padding>
+
+            <VBox spacing="2.0">
+                <Label text="Mi Biblioteca" styleClass="page-title"/>
+                <Label text="Tus licencias, el tiempo que le queda a cada alquiler, tu historial y tus reservas" styleClass="muted"/>
             </VBox>
-        </ScrollPane>
-    </VBox>
-</VBox>
+
+            <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="section-tabs" VBox.vgrow="ALWAYS">
+                <!-- Licencias -->
+                <Tab text="Mis juegos">
+                    <VBox spacing="12.0">
+                        <padding>
+                            <Insets top="14.0"/>
+                        </padding>
+                        <!-- Leyenda del semáforo (RNF-06) -->
+                        <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="legend">
+                            <Label text="Estado de las licencias:" styleClass="field-label"/>
+                            <Label text="Activo (más de 2 días)" styleClass="chip, sem-verde"/>
+                            <Label text="Vence pronto / hoy" styleClass="chip, sem-naranja"/>
+                            <Label text="Suspendido · cortesía 3 días (1,50 €/día)" styleClass="chip, sem-rojo"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="↻ Actualizar" onAction="#handleActualizar" styleClass="btn-ghost, btn-sm"/>
+                        </HBox>
+                        <Label fx:id="lblResumen" styleClass="muted"/>
+                        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="transparent-scroll">
+                            <VBox fx:id="vboxItems" spacing="12.0">
+                                <padding>
+                                    <Insets right="4.0" bottom="12.0"/>
+                                </padding>
+                            </VBox>
+                        </ScrollPane>
+                    </VBox>
+                </Tab>
+
+                <!-- Historial de compras y puntos (6.2.4) -->
+                <Tab text="Historial de compras">
+                    <VBox spacing="12.0">
+                        <padding>
+                            <Insets top="14.0"/>
+                        </padding>
+                        <Label fx:id="lblResumenHistorial" styleClass="muted"/>
+                        <TableView fx:id="tablaHistorial" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy>
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                            </columnResizePolicy>
+                            <placeholder>
+                                <Label text="Todavía no has realizado ninguna operación." styleClass="muted"/>
+                            </placeholder>
+                            <columns>
+                                <TableColumn fx:id="colHFecha" text="Fecha" minWidth="140.0" maxWidth="170.0"/>
+                                <TableColumn fx:id="colHTipo" text="Operación" minWidth="160.0" maxWidth="200.0"/>
+                                <TableColumn fx:id="colHJuego" text="Videojuego" minWidth="200.0"/>
+                                <TableColumn fx:id="colHCantidad" text="Duración" minWidth="120.0" maxWidth="150.0"/>
+                                <TableColumn fx:id="colHTotal" text="Total" minWidth="100.0" maxWidth="120.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+
+                <!-- Reservas (CU-05) -->
+                <Tab text="Mis reservas">
+                    <VBox spacing="12.0">
+                        <padding>
+                            <Insets top="14.0"/>
+                        </padding>
+                        <Label text="Cuando se libere una clave se apartará para ti por orden de llegada (FIFO). Después podrás comprarla o alquilarla desde la tienda."
+                               styleClass="muted" wrapText="true"/>
+                        <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy>
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                            </columnResizePolicy>
+                            <placeholder>
+                                <Label text="No estás en ninguna lista de espera." styleClass="muted"/>
+                            </placeholder>
+                            <columns>
+                                <TableColumn fx:id="colRFecha" text="Fecha de solicitud" minWidth="150.0" maxWidth="180.0"/>
+                                <TableColumn fx:id="colRJuego" text="Videojuego" minWidth="220.0"/>
+                                <TableColumn fx:id="colREstado" text="Estado" minWidth="220.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+            </TabPane>
+        </VBox>
+    </center>
+</BorderPane>

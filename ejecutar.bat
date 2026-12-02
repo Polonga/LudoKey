@@ -1,25 +1,27 @@
 @echo off
 chcp 65001 > nul
-title Game License Manager - Arranque
+title LudoKey - Arranque
 
 echo =======================================================
-echo      GAME LICENSE MANAGER - INICIANDO APLICACIÓN
+echo      LUDOKEY - INICIANDO APLICACIÓN
 echo =======================================================
 echo.
 
-:: Configurar JAVA_HOME si no existe
+:: Si JAVA_HOME no está definido, usa el JDK más reciente de C:\Program Files\Java
 if not defined JAVA_HOME (
-    if exist "C:\Program Files\Java\jdk-27" (
-        set "JAVA_HOME=C:\Program Files\Java\jdk-27"
-    )
+    for /d %%D in ("C:\Program Files\Java\jdk-*") do set "JAVA_HOME=%%~fD"
 )
 
-:: Localizar ejecutable de Maven
+:: Localizar ejecutable de Maven (primero en el PATH)
 set "MVN_CMD=mvn"
 where mvn >nul 2>&1
 if %ERRORLEVEL% neq 0 (
-    if exist "C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd" (
-        set "MVN_CMD=C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd"
+    if exist "%USERPROFILE%\tools\apache-maven-3.9.16\bin\mvn.cmd" (
+        set "MVN_CMD=%USERPROFILE%\tools\apache-maven-3.9.16\bin\mvn.cmd"
+    ) else (
+        echo [ERROR] No se encuentra Maven. Instálalo y añade su carpeta bin al PATH.
+        pause
+        exit /b 1
     )
 )
 
@@ -33,7 +35,7 @@ if %ERRORLEVEL% neq 0 (
     echo.
     echo [AVISO] Si es la primera vez que ejecutas, asegúrate de tener conexión a Internet
     echo para que Maven descargue las librerías en la carpeta .m2.
-    echo También puedes abrir el proyecto en VS Code y pulsar F5 en Launcher.java.
+    echo También puedes abrir el proyecto en VS Code / Antigravity IDE y pulsar F5.
     echo.
     pause
 )
