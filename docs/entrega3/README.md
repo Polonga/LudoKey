@@ -4,6 +4,8 @@
 
 Revisión de calidad de la aplicación desarrollada en las entregas 1 y 2: pruebas automatizadas, cobertura, depuración, análisis estático y auditoría de seguridad asistida por IA.
 
+**Informe completo en PDF** (el mismo que se entrega en Classroom): [LudoKey - Proyecto III Pruebas - Pablo Lozano.pdf](LudoKey%20-%20Proyecto%20III%20Pruebas%20-%20Pablo%20Lozano.pdf)
+
 ## Resumen
 
 | Indicador | Antes (entrega 2) | Después (entrega 3) |
