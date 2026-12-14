@@ -1,7 +1,7 @@
 # LudoKey
 
 > **Autor:** Pablo Lozano · **Módulo:** DAIA · Curso 2026/27
-> **Estado:** Proyecto Integral II – Generación, Refactorización y Optimización
+> **Estado:** Proyecto Integral III – Pruebas y detección de errores
 
 Aplicación de escritorio en Java para gestionar y distribuir **licencias digitales de videojuegos** con dos modalidades:
 
@@ -22,7 +22,8 @@ Incluye tienda con buscador semántico por IA (Google Gemini), panel **"Mi Bibli
 | Acceso a datos | JDBC directo + pool HikariCP, transacciones explícitas `commit/rollback` |
 | Seguridad | BCrypt (jBCrypt) con salt |
 | IA | API REST de Google Gemini (modelo `gemini-3.5-flash-lite`, configurable en `.env`) con `java.net.http.HttpClient` asíncrono, *timeout* de 4 s |
-| Construcción | Maven · Pruebas: JUnit 5 |
+| Construcción | Maven |
+| Pruebas y calidad | JUnit 5 · Mockito 5 · JaCoCo (cobertura) · SpotBugs + FindSecBugs (análisis estático) |
 | Entorno | Visual Studio Code / Antigravity IDE |
 
 ## Arquitectura (capas)
@@ -48,19 +49,55 @@ Persistencia   persistence/ (pool, transacciones, creación del esquema) → MyS
    - Doble clic en `ejecutar.bat` o, en la terminal, `.\ejecutar.bat`.
    - `mvn javafx:run`.
    - En VS Code / Antigravity IDE (con el *Extension Pack for Java*): pulsa **F5** o el botón ▶ de la barra superior; el perfil «LudoKey» de `.vscode/launch.json` arranca `Launcher.java`.
-3. Para ejecutar las pruebas: `mvn test`. Usan una base de datos H2 **en memoria**, así que nunca tocan tus datos.
+3. Para lanzar las pruebas: `mvn test` (ver [Pruebas automatizadas](#pruebas-automatizadas-entrega-3)).
 
-### Cuentas de prueba (modo depuración)
+### Entrar en la aplicación: perfiles guardados
 
-Estas cuentas se crean solas al arrancar por primera vez. En la pantalla de login hay dos botones de acceso rápido, uno para `pablo` y otro para `admin`; las demás se escriben a mano:
+Al crear una base de datos nueva se crean estas cuentas, **sin ninguna contraseña escrita en el código** (corrección de la auditoría de seguridad, SEC-01):
 
-| Usuario | Contraseña | Rol |
+| Usuario | Rol | Se crea… |
 |---|---|---|
-| `admin` | `admin` | Administrador |
-| `pablo` | `pablo123` | Cliente con 120 puntos (puede probar el canje) |
-| `jugador1` | `password` | Cliente |
-| `cliente_moroso` | `password` | Cliente sancionado (no puede alquilar) |
+| `admin` | Administrador | siempre |
+| `pablo` | Cliente con 120 puntos (puede probar el canje) | si `LUDOKEY_DEMO=true` (por defecto) |
+| `jugador1` | Cliente | si `LUDOKEY_DEMO=true` |
+| `cliente_moroso` | Cliente sancionado (no puede alquilar) | si `LUDOKEY_DEMO=true` |
 
-Las cuentas nuevas que se registren deben usar una **contraseña fuerte**: 8 caracteres o más, con mayúscula, minúscula, número y símbolo.
+- En la pantalla de login aparecen los **perfiles guardados en este equipo**: **«Continuar como admin»** y **«Continuar como pablo»**. Funcionan como los perfiles guardados de una red social: entras con un clic sin escribir la contraseña. El botón ✕ olvida el perfil.
+- Las contraseñas salen de `ADMIN_PASSWORD` y `DEMO_PASSWORD` del `.env`. Si no las defines, se generan aleatorias (fuertes y que no se muestran), y solo se entra con los perfiles guardados.
+- Al iniciar sesión con contraseña puedes marcar **«Recordar este perfil en este equipo»** para añadir tu cuenta a la lista.
+- Los perfiles se guardan en `data/perfiles-guardados.properties`. Ese fichero no se sube a Git y la base de datos solo guarda el hash SHA-256 de cada token.
 
-> Para empezar de cero, cierra la app y borra la carpeta `data/`.
+Las cuentas nuevas que se registren deben usar una **contraseña fuerte**: entre 8 y 64 caracteres, con mayúscula, minúscula, número y símbolo.
+
+> Para empezar de cero, cierra la app y borra la carpeta `data/`. Si tu carpeta `data/` es de una versión anterior, la cuenta `admin` sigue teniendo la contraseña antigua (la app lo avisa en el log): bórrala para que se cree con el nuevo sistema.
+
+---
+
+## Pruebas automatizadas (entrega 3)
+
+Las pruebas usan una base de datos **H2 en memoria** (`DB_URL` en el `pom.xml`). Nunca tocan tu MySQL ni la carpeta `data/`.
+
+| Qué | Comando | Resultado |
+|---|---|---|
+| Ejecutar todas las pruebas (198) | `mvn test` | Informe de cobertura JaCoCo en `target/site/jacoco/index.html` |
+| Una sola clase de prueba | `mvn test -Dtest=TiendaServiceTest` | |
+| Análisis estático (SpotBugs + FindSecBugs) | `mvn compile spotbugs:check` | Falla si hay avisos sin justificar. Informe en `target/reports/spotbugs.html` |
+| Ver los avisos en la interfaz de SpotBugs | `mvn compile spotbugs:gui` | |
+
+> Si `mvn` no está en el `PATH`, IntelliJ IDEA incluye uno en `plugins/maven-plugin/lib/maven3/bin/mvn`. En VS Code / Antigravity, las pruebas también se pueden lanzar desde la vista *Testing*.
+
+Organización de las pruebas (`src/test/java`):
+
+| Tipo | Clases |
+|---|---|
+| Unitarias (JUnit 5, sin BBDD) | `CalculadoraImportesTest`, `AlquilerDetalleTest`, `PasswordPolicyTest`, `PasswordTest`, `SeguridadCorreccionesTest`, `FormatosTest`, `ComponentesTest`, `DatabaseConnectionTest`, `GeminiClientTest` |
+| Unitarias con Mockito (DAO, conexión y Gemini simulados) | `AuthServiceTest`, `TiendaServiceTest`, `VencimientoServiceTest`, `IaServiceTest`, `AdminServiceTest` (la utilidad `TransaccionesSimuladas` simula `TransactionManager` con `mockStatic`) |
+| Integración (servicios + DAO + SQL real sobre H2) | `ReglasNegocioIntegracionTest`, `BusquedaCatalogoIntegracionTest` |
+
+La documentación completa de la entrega 3 está en [`docs/entrega3/`](docs/entrega3/README.md):
+
+- [Estrategia y casos de prueba](docs/entrega3/01-estrategia-de-pruebas.md)
+- [Pruebas automatizadas y cobertura](docs/entrega3/02-pruebas-y-cobertura.md)
+- [Calidad y depuración](docs/entrega3/03-calidad-y-depuracion.md)
+- [Auditoría de seguridad](docs/entrega3/04-auditoria-de-seguridad.md)
+- [Registro de uso de IA](docs/entrega3/05-registro-uso-ia.md)
