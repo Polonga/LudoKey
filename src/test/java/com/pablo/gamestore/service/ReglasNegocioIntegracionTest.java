@@ -310,6 +310,50 @@ class ReglasNegocioIntegracionTest {
                 "SELECT total FROM transacciones WHERE cliente_id = ? ORDER BY id DESC LIMIT 1", cliente)));
     }
 
+    // Añadido tras el análisis de JaCoCo: presupuestoProrroga y presupuestoReactivacion
+    // (el importe que ve el cliente ANTES de pagar) tenían un 0 % de cobertura.
+    @Test
+    void elPresupuestoQueVeElClienteCoincideConLoQueSeCobra() {
+        int cliente = nuevoCliente();
+
+        // Prórroga de 2 semanas a 4,50 € canjeando 100 puntos: 9,00 € − 5,00 € = 4,00 €
+        Videojuego juego = nuevoJuego(1, "30.00", "4.50");
+        alquilar(cliente, juego.getId(), 1, false);                  // 4,50 € → +4 puntos
+        darPuntos(cliente, 100);                                      // 104 puntos
+        int alquiler = alquilerDe(cliente, juego.getId());
+        moverFechaLimite(alquiler, "DATEADD('DAY', 2, CURRENT_TIMESTAMP)");
+        comoCliente(cliente);
+        BibliotecaService.PresupuestoRenovacion p = biblioteca.presupuestoProrroga(cliente, alquiler, 2, true);
+        assertEquals(new BigDecimal("9.00"), p.importe().subtotal());
+        assertEquals(new BigDecimal("4.00"), p.importe().total());
+        assertEquals(100, p.importe().puntosCanjeados());
+        assertEquals(0, p.diasDemora());
+
+        assertTrue(prorrogar(cliente, alquiler, 2, true).isSuccess());
+        assertEquals(0, p.importe().total().compareTo(ultimoCobro(cliente)), "Se cobra lo presupuestado");
+        assertEquals(p.nuevaFechaLimite(), fechaLimite(alquiler), "La nueva fecha es la anunciada");
+        assertEquals(104 - 100 + 4, puntos(cliente));
+
+        // Reactivación de 1 semana con 30 h de retraso: 4,50 € + 2 días × 1,50 € = 7,50 €
+        Videojuego otro = nuevoJuego(1, "30.00", "4.50");
+        alquilar(cliente, otro.getId(), 1, false);
+        int vencido = alquilerDe(cliente, otro.getId());
+        moverFechaLimite(vencido, "DATEADD('HOUR', -30, CURRENT_TIMESTAMP)");
+        comoCliente(cliente);
+        BibliotecaService.PresupuestoRenovacion r = biblioteca.presupuestoReactivacion(cliente, vencido, 1, false);
+        assertEquals(new BigDecimal("3.00"), r.importe().recargo());
+        assertEquals(new BigDecimal("7.50"), r.importe().total());
+        assertEquals(2, r.diasDemora());
+
+        assertTrue(reactivar(cliente, vencido, 1, false).isSuccess());
+        assertEquals(0, r.importe().total().compareTo(ultimoCobro(cliente)), "Se cobra lo presupuestado");
+
+        // SEC-02: nadie puede pedir el presupuesto del alquiler de otro cliente
+        comoCliente(nuevoCliente());
+        assertThrows(AccesoDenegadoException.class, () -> biblioteca.presupuestoProrroga(cliente, alquiler, 1, false));
+        SessionContext.cerrar();
+    }
+
     @Test
     void masDeTresDiasRevocaSancionaYApartaLaClaveParaLaCola() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.00");
@@ -408,7 +452,7 @@ class ReglasNegocioIntegracionTest {
 
     // ------------------------------------------------------------------
     // Historial del cliente y métricas del administrador (TransaccionDAO)
-    // Añadido tras el análisis de JaCoCo: TransaccionDAOImpl solo tenía un 24 % de cobertura.
+    // Añadido tras el análisis de JaCoCo: TransaccionDAOImpl solo tenía un 22 % de cobertura.
     // ------------------------------------------------------------------
 
     @Test
@@ -535,6 +579,15 @@ class ReglasNegocioIntegracionTest {
 
     private static int puntos(int clienteId) {
         return entero("SELECT puntos_fidelidad FROM clientes WHERE id = ?", clienteId);
+    }
+
+    private static BigDecimal ultimoCobro(int clienteId) {
+        return decimal("SELECT total FROM transacciones WHERE cliente_id = ? ORDER BY id DESC LIMIT 1", clienteId);
+    }
+
+    private static java.time.LocalDateTime fechaLimite(int alquilerId) {
+        return TransactionManager.lectura(conn -> consulta(conn,
+                "SELECT fecha_limite FROM alquiler_detalles WHERE id = ?", alquilerId).getTimestamp(1).toLocalDateTime());
     }
 
     private static boolean sancionado(int clienteId) {
