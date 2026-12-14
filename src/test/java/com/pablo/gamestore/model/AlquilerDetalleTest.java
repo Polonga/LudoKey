@@ -57,4 +57,48 @@ class AlquilerDetalleTest {
         assertEquals(Semaforo.NARANJA, a.semaforo(LIMITE.minusDays(2)));  // 48 h justas: ya es "vence pronto"
         assertEquals(Semaforo.ROJO, a.semaforo(LIMITE.plusHours(1)));
     }
+
+    // ------------------------------------------------------------------
+    // Casos límite añadidos en la entrega 3
+    // ------------------------------------------------------------------
+
+    @Test
+    void laVentanaDeExtensionSeAbreJustoTresDiasAntes() {
+        AlquilerDetalle a = alquiler();
+        assertFalse(a.estaEnVentanaExtension(LIMITE.minusDays(3).minusSeconds(1)), "Un segundo antes: todavía no");
+        assertTrue(a.estaEnVentanaExtension(LIMITE.minusDays(3)), "Justo 3 días antes: ya se puede");
+        assertTrue(a.estaEnVentanaExtension(LIMITE), "En el último instante del plazo también");
+        assertFalse(a.estaEnVentanaExtension(LIMITE.plusSeconds(1)), "Vencido: hay que reactivar, no extender");
+    }
+
+    @Test
+    void soloSePermiteUnaExtension() {
+        AlquilerDetalle a = alquiler();
+        assertTrue(a.puedeRenovarse());
+        a.setRenovaciones(1);
+        assertFalse(a.puedeRenovarse());
+    }
+
+    @Test
+    void justoEnLaFechaLimiteNoEstaVencido() {
+        AlquilerDetalle a = alquiler();
+        assertFalse(a.estaVencido(LIMITE));
+        assertEquals(0, a.diasDemora(LIMITE));
+        assertTrue(a.estaVencido(LIMITE.plusSeconds(1)));
+        assertEquals(1, a.diasDemora(LIMITE.plusSeconds(1)), "Cualquier retraso cuenta ya como un día");
+    }
+
+    @Test
+    void sinFechaLimiteNoHayDemoraNiTiempoRestante() {
+        AlquilerDetalle a = new AlquilerDetalle(1, 1, null);
+        assertFalse(a.estaVencido(LIMITE));
+        assertEquals(java.time.Duration.ZERO, a.tiempoRestante(LIMITE));
+    }
+
+    @Test
+    void unaLicenciaSuspendidaSeVeEnRojoAunqueLeQuedeTiempo() {
+        AlquilerDetalle a = alquiler();
+        a.setEstadoLicencia(EstadoLicencia.SUSPENDIDO);
+        assertEquals(Semaforo.ROJO, a.semaforo(LIMITE.minusDays(5)));
+    }
 }

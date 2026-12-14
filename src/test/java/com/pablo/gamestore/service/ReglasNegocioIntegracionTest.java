@@ -1,15 +1,21 @@
 package com.pablo.gamestore.service;
 
+import com.pablo.gamestore.config.AppConfig;
 import com.pablo.gamestore.dao.jdbc.ClienteDAOImpl;
 import com.pablo.gamestore.model.Cliente;
 import com.pablo.gamestore.model.EstadoClave;
 import com.pablo.gamestore.model.EstadoLicencia;
+import com.pablo.gamestore.model.TipoTransaccion;
 import com.pablo.gamestore.model.Transaccion;
 import com.pablo.gamestore.model.Videojuego;
 import com.pablo.gamestore.dto.BibliotecaItemDTO;
+import com.pablo.gamestore.dto.MetricasDTO;
 import com.pablo.gamestore.persistence.DatabaseConnection;
 import com.pablo.gamestore.persistence.TransactionManager;
 import com.pablo.gamestore.security.AccesoDenegadoException;
+import com.pablo.gamestore.security.PasswordUtil;
+import com.pablo.gamestore.security.PerfilGuardado;
+import com.pablo.gamestore.security.PerfilesGuardados;
 import com.pablo.gamestore.security.Rol;
 import com.pablo.gamestore.security.SessionContext;
 import org.junit.jupiter.api.AfterAll;
@@ -37,6 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReglasNegocioIntegracionTest {
 
     private static final AtomicInteger SECUENCIA = new AtomicInteger();
+    private static final String ADMIN_PASSWORD = AppConfig.get("ADMIN_PASSWORD", "");
+    private static final String DEMO_PASSWORD = AppConfig.get("DEMO_PASSWORD", "");
 
     private static final AuthService auth = new AuthService();
     private static final AdminService admin = new AdminService();
@@ -60,10 +68,64 @@ class ReglasNegocioIntegracionTest {
 
     @Test
     void loginDeLasCuentasDePrueba() {
-        assertEquals(Rol.ADMIN, auth.login("admin", "admin").getData());
-        assertEquals(Rol.CLIENTE, auth.login("pablo", "pablo123").getData());
+        // Las contraseñas iniciales salen de la configuración (en los tests, del pom.xml)
+        assertEquals(Rol.ADMIN, auth.login("admin", ADMIN_PASSWORD).getData());
+        assertEquals(Rol.CLIENTE, auth.login("pablo", DEMO_PASSWORD).getData());
         assertFalse(auth.login("pablo", "incorrecta").isSuccess());
         assertFalse(auth.login("noexiste", "loquesea").isSuccess());
+    }
+
+    // ------------------------------------------------------------------
+    // Auditoría de seguridad SEC-01: sin credenciales por defecto + perfiles guardados
+    // ------------------------------------------------------------------
+
+    @Test
+    void lasContrasenasAntiguasPorDefectoYaNoFuncionan() {
+        assertFalse(auth.login("admin", "admin").isSuccess(), "SEC-01: admin/admin ya no existe");
+        assertFalse(auth.login("pablo", "pablo123").isSuccess());
+        assertFalse(auth.login("jugador1", "password").isSuccess());
+    }
+
+    @Test
+    void losPerfilesIniciales_permitenEntrarConUnClicSinConocerLaContrasena() {
+        List<String> perfiles = auth.getPerfilesGuardados().stream().map(PerfilGuardado::username).toList();
+        assertTrue(perfiles.containsAll(List.of("admin", "pablo")), "Botones de acceso rápido: " + perfiles);
+
+        assertEquals(Rol.ADMIN, auth.entrarConPerfil("admin").getData());
+        assertTrue(SessionContext.esAdmin());
+        assertEquals(Rol.CLIENTE, auth.entrarConPerfil("pablo").getData());
+        assertEquals("pablo", SessionContext.getCliente().getUsername());
+    }
+
+    @Test
+    void unPerfilRecordadoSePuedeOlvidarYSuTokenDejaDeServir() {
+        String user = "recuerda" + SECUENCIA.incrementAndGet();
+        assertTrue(auth.registrarCliente(user, user + "@test.com", "Segura#2026", "").isSuccess());
+        assertTrue(auth.login(user, "Segura#2026", true).isSuccess());
+        PerfilesGuardados equipo = new PerfilesGuardados();
+        String token = equipo.token(user).orElseThrow();
+        assertEquals(1, entero("SELECT COUNT(*) FROM perfiles_guardados WHERE token_hash = ?", 0,
+                PasswordUtil.sha256(token)), "En la BBDD solo está el hash del token");
+        assertEquals(0, entero("SELECT COUNT(*) FROM perfiles_guardados WHERE token_hash = ?", 0, token),
+                "El token en claro nunca se guarda en la BBDD");
+        assertTrue(auth.entrarConPerfil(user).isSuccess());
+
+        assertTrue(auth.olvidarPerfil(user).isSuccess());
+        assertTrue(equipo.token(user).isEmpty());
+        // Aunque alguien hubiera copiado el token, ya no vale: se ha borrado de la BBDD
+        equipo.guardar(user, Rol.CLIENTE, token);
+        SessionContext.cerrar();
+        assertFalse(auth.entrarConPerfil(user).isSuccess());
+        assertFalse(SessionContext.esCliente());
+        assertTrue(equipo.token(user).isEmpty(), "Un perfil no válido se borra del equipo");
+    }
+
+    @Test
+    void unTokenManipuladoNoAbreSesion() {
+        new PerfilesGuardados().guardar("admin2", Rol.ADMIN, "0".repeat(64));
+        SessionContext.cerrar();
+        assertFalse(auth.entrarConPerfil("admin2").isSuccess());
+        assertFalse(SessionContext.esAdmin());
     }
 
     @Test
@@ -97,15 +159,15 @@ class ReglasNegocioIntegracionTest {
         Videojuego juego = nuevoJuego(2, "29.99", "4.50");
         int cliente = nuevoCliente();
 
-        OperationResult<Transaccion> r = tienda.comprar(cliente, juego.getId(), false);
+        OperationResult<Transaccion> r = comprar(cliente, juego.getId(), false);
         assertTrue(r.isSuccess(), r.getMessage());
         assertEquals(29, puntos(cliente));
         assertEquals(1, contarClaves(juego.getId(), EstadoClave.ASIGNADA));
         Integer claveEntregada = r.getData().getLineas().get(0).getClaveDigitalId();
         assertTrue(claveEntregada != null && claveEntregada > 0, "La compra guarda qué clave se entregó");
 
-        assertFalse(tienda.comprar(cliente, juego.getId(), false).isSuccess(), "RN-06");
-        assertFalse(tienda.alquilar(cliente, juego.getId(), 1, false).isSuccess(), "RN-06");
+        assertFalse(comprar(cliente, juego.getId(), false).isSuccess(), "RN-06");
+        assertFalse(alquilar(cliente, juego.getId(), 1, false).isSuccess(), "RN-06");
     }
 
     @Test
@@ -114,7 +176,7 @@ class ReglasNegocioIntegracionTest {
         int cliente = nuevoCliente();
         darPuntos(cliente, 150);
 
-        OperationResult<Transaccion> r = tienda.comprar(cliente, juego.getId(), true);
+        OperationResult<Transaccion> r = comprar(cliente, juego.getId(), true);
         assertTrue(r.isSuccess(), r.getMessage());
         assertEquals(new BigDecimal("15.00"), r.getData().getTotal());
         assertEquals(150 - 100 + 15, puntos(cliente));
@@ -153,21 +215,21 @@ class ReglasNegocioIntegracionTest {
     void maximoDosAlquileresSimultaneos() {
         int cliente = nuevoCliente();
         for (int i = 0; i < 2; i++) {
-            OperationResult<Transaccion> r = tienda.alquilar(cliente, nuevoJuego(1, "30.00", "5.00").getId(), 2, false);
+            OperationResult<Transaccion> r = alquilar(cliente, nuevoJuego(1, "30.00", "5.00").getId(), 2, false);
             assertTrue(r.isSuccess(), r.getMessage());
             assertEquals(new BigDecimal("10.00"), r.getData().getTotal());
         }
-        OperationResult<Transaccion> tercero = tienda.alquilar(cliente, nuevoJuego(1, "30.00", "5.00").getId(), 1, false);
+        OperationResult<Transaccion> tercero = alquilar(cliente, nuevoJuego(1, "30.00", "5.00").getId(), 1, false);
         assertFalse(tercero.isSuccess());
         assertTrue(tercero.getMessage().contains("RN-01"));
     }
 
     @Test
     void clienteSancionadoNoPuedeAlquilar() {
-        OperationResult<Rol> login = auth.login("cliente_moroso", "password");
+        OperationResult<Rol> login = auth.login("cliente_moroso", DEMO_PASSWORD);
         assertTrue(login.isSuccess());
         int moroso = SessionContext.getCliente().getId();
-        OperationResult<Transaccion> r = tienda.alquilar(moroso, nuevoJuego(1, "30.00", "5.00").getId(), 1, false);
+        OperationResult<Transaccion> r = alquilar(moroso, nuevoJuego(1, "30.00", "5.00").getId(), 1, false);
         assertFalse(r.isSuccess());
         assertTrue(r.getMessage().contains("RN-03"));
     }
@@ -180,13 +242,13 @@ class ReglasNegocioIntegracionTest {
     void prorrogaSoloEnLosTresUltimosDiasRegistraCobroYSumaSemanas() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.00");
         int cliente = nuevoCliente();
-        tienda.alquilar(cliente, juego.getId(), 1, false);
+        alquilar(cliente, juego.getId(), 1, false);
         int alquiler = alquilerDe(cliente, juego.getId());
 
-        assertFalse(biblioteca.prorrogar(cliente, alquiler, 1, false).isSuccess(), "Quedan 7 días: aún no se puede extender");
+        assertFalse(prorrogar(cliente, alquiler, 1, false).isSuccess(), "Quedan 7 días: aún no se puede extender");
 
         moverFechaLimite(alquiler, "DATEADD('DAY', 2, CURRENT_TIMESTAMP)"); // Quedan 2 días
-        OperationResult<?> r = biblioteca.prorrogar(cliente, alquiler, 2, false);
+        OperationResult<?> r = prorrogar(cliente, alquiler, 2, false);
         assertTrue(r.isSuccess(), r.getMessage());
         assertEquals(2, entero("SELECT COUNT(*) FROM transacciones WHERE cliente_id = ?", cliente), "Alquiler + prórroga");
         assertEquals(4 + 8, puntos(cliente), "Puntos del alquiler y de la prórroga");
@@ -196,29 +258,29 @@ class ReglasNegocioIntegracionTest {
     void soloUnaExtensionDeComoMaximoDosSemanas() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.00");
         int cliente = nuevoCliente();
-        assertFalse(tienda.alquilar(cliente, juego.getId(), 3, false).isSuccess(), "Máximo 2 semanas al alquilar");
-        tienda.alquilar(cliente, juego.getId(), 2, false);
+        assertFalse(alquilar(cliente, juego.getId(), 3, false).isSuccess(), "Máximo 2 semanas al alquilar");
+        alquilar(cliente, juego.getId(), 2, false);
         int alquiler = alquilerDe(cliente, juego.getId());
         moverFechaLimite(alquiler, "DATEADD('DAY', 1, CURRENT_TIMESTAMP)");
 
-        assertFalse(biblioteca.prorrogar(cliente, alquiler, 3, false).isSuccess(), "Máximo 2 semanas al extender");
-        assertTrue(biblioteca.prorrogar(cliente, alquiler, 1, false).isSuccess());
+        assertFalse(prorrogar(cliente, alquiler, 3, false).isSuccess(), "Máximo 2 semanas al extender");
+        assertTrue(prorrogar(cliente, alquiler, 1, false).isSuccess());
         moverFechaLimite(alquiler, "DATEADD('DAY', 1, CURRENT_TIMESTAMP)");
-        assertFalse(biblioteca.prorrogar(cliente, alquiler, 1, false).isSuccess(), "Segunda extensión rechazada");
+        assertFalse(prorrogar(cliente, alquiler, 1, false).isSuccess(), "Segunda extensión rechazada");
 
         // Tampoco se puede alargar dejándolo vencer y reactivándolo
         moverFechaLimite(alquiler, "DATEADD('HOUR', -5, CURRENT_TIMESTAMP)");
-        assertFalse(biblioteca.reactivar(cliente, alquiler, 1, false).isSuccess(), "La reactivación cuenta como extensión");
+        assertFalse(reactivar(cliente, alquiler, 1, false).isSuccess(), "La reactivación cuenta como extensión");
     }
 
     @Test
     void alVencerTrasUsarLaExtensionTerminaSinSancionYLiberaLaClave() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.00");
         int cliente = nuevoCliente();
-        tienda.alquilar(cliente, juego.getId(), 1, false);
+        alquilar(cliente, juego.getId(), 1, false);
         int alquiler = alquilerDe(cliente, juego.getId());
         moverFechaLimite(alquiler, "DATEADD('DAY', 1, CURRENT_TIMESTAMP)");
-        assertTrue(biblioteca.prorrogar(cliente, alquiler, 1, false).isSuccess());
+        assertTrue(prorrogar(cliente, alquiler, 1, false).isSuccess());
 
         moverFechaLimite(alquiler, "DATEADD('MINUTE', -1, CURRENT_TIMESTAMP)");
         VencimientoService.Resumen resumen = vencimientos.procesar();
@@ -232,15 +294,15 @@ class ReglasNegocioIntegracionTest {
     void vencidoSeSuspendeYSeReactivaConRecargo() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.50");
         int cliente = nuevoCliente();
-        tienda.alquilar(cliente, juego.getId(), 1, false);
+        alquilar(cliente, juego.getId(), 1, false);
         int alquiler = alquilerDe(cliente, juego.getId());
         moverFechaLimite(alquiler, "DATEADD('HOUR', -30, CURRENT_TIMESTAMP)"); // 30 h tarde = 2 días
 
         vencimientos.procesar();
         assertEquals(EstadoLicencia.SUSPENDIDO.name(), estadoLicencia(alquiler));
-        assertFalse(biblioteca.prorrogar(cliente, alquiler, 1, false).isSuccess(), "Vencido: hay que reactivar");
+        assertFalse(prorrogar(cliente, alquiler, 1, false).isSuccess(), "Vencido: hay que reactivar");
 
-        OperationResult<?> r = biblioteca.reactivar(cliente, alquiler, 1, false);
+        OperationResult<?> r = reactivar(cliente, alquiler, 1, false);
         assertTrue(r.isSuccess(), r.getMessage());
         assertEquals(EstadoLicencia.ACTIVO.name(), estadoLicencia(alquiler));
         // 4,50 € de la semana + 2 días × 1,50 €
@@ -254,8 +316,8 @@ class ReglasNegocioIntegracionTest {
         int moroso = nuevoCliente();
         int enEspera = nuevoCliente();
         int otro = nuevoCliente();
-        tienda.alquilar(moroso, juego.getId(), 1, false);
-        assertTrue(tienda.reservar(enEspera, juego.getId()).isSuccess(), "Sin stock: se puede reservar");
+        alquilar(moroso, juego.getId(), 1, false);
+        assertTrue(reservar(enEspera, juego.getId()).isSuccess(), "Sin stock: se puede reservar");
         int alquiler = alquilerDe(moroso, juego.getId());
         moverFechaLimite(alquiler, "DATEADD('DAY', -4, CURRENT_TIMESTAMP)");
 
@@ -263,11 +325,11 @@ class ReglasNegocioIntegracionTest {
         assertTrue(resumen.revocados() >= 1);
         assertEquals(EstadoLicencia.REVOCADO.name(), estadoLicencia(alquiler));
         assertTrue(sancionado(moroso), "RN-03: cuenta restringida");
-        assertFalse(biblioteca.reactivar(moroso, alquiler, 1, false).isSuccess(), "CL-02: ya no se puede reactivar");
+        assertFalse(reactivar(moroso, alquiler, 1, false).isSuccess(), "CL-02: ya no se puede reactivar");
 
         // RN-04: la clave liberada queda apartada para el primero de la cola, no para el público
-        assertFalse(tienda.comprar(otro, juego.getId(), false).isSuccess(), "Bloqueada para el público");
-        assertTrue(tienda.comprar(enEspera, juego.getId(), false).isSuccess(), "El de la cola sí puede");
+        assertFalse(comprar(otro, juego.getId(), false).isSuccess(), "Bloqueada para el público");
+        assertTrue(comprar(enEspera, juego.getId(), false).isSuccess(), "El de la cola sí puede");
         assertEquals("COMPLETADA", texto("SELECT estado_reserva FROM reservas WHERE cliente_id = ?", enEspera));
 
         // El administrador regulariza la cuenta
@@ -282,16 +344,16 @@ class ReglasNegocioIntegracionTest {
         int comprador = nuevoCliente();
         int primero = nuevoCliente();
         int segundo = nuevoCliente();
-        tienda.comprar(comprador, juego.getId(), false);
-        tienda.reservar(primero, juego.getId());
-        tienda.reservar(segundo, juego.getId());
+        comprar(comprador, juego.getId(), false);
+        reservar(primero, juego.getId());
+        reservar(segundo, juego.getId());
 
         comoAdmin();
         OperationResult<Integer> r = admin.cargarLoteClaves(juego.getId(), List.of("FIFO-" + juego.getId() + "-AAAA"));
         assertTrue(r.isSuccess(), r.getMessage());
 
-        assertTrue(tienda.getContextoCliente(primero).juegosApartados().contains(juego.getId()), "El primero recibe la clave");
-        assertTrue(tienda.getContextoCliente(segundo).juegosEnCola().contains(juego.getId()), "El segundo sigue esperando");
+        assertTrue(contexto(primero).juegosApartados().contains(juego.getId()), "El primero recibe la clave");
+        assertTrue(contexto(segundo).juegosEnCola().contains(juego.getId()), "El segundo sigue esperando");
 
         // El panel de administración la muestra como apartada, no como libre
         comoAdmin();
@@ -312,19 +374,119 @@ class ReglasNegocioIntegracionTest {
         assertEquals(1, contarClaves(juego.getId(), EstadoClave.DISPONIBLE));
     }
 
+    // ------------------------------------------------------------------
+    // Auditoría de seguridad SEC-02: cada cliente solo opera sobre su cuenta
+    // ------------------------------------------------------------------
+
+    @Test
+    void unClienteConSesionNoPuedeComprarNiVerLaBibliotecaDeOtro() {
+        Videojuego juego = nuevoJuego(1, "30.00", "4.00");
+        int victima = nuevoCliente();
+        int atacante = nuevoCliente();
+        comoCliente(atacante);
+
+        OperationResult<Transaccion> r = tienda.comprar(victima, juego.getId(), false);
+        assertFalse(r.isSuccess());
+        assertEquals("No puedes consultar ni modificar la cuenta de otro cliente.", r.getMessage());
+        assertEquals(0, entero("SELECT COUNT(*) FROM transacciones WHERE cliente_id = ?", victima), "Sin cargo a la víctima");
+        assertThrows(AccesoDenegadoException.class, () -> biblioteca.getBiblioteca(victima));
+        assertThrows(AccesoDenegadoException.class, () -> biblioteca.getHistorial(victima));
+
+        SessionContext.cerrar();
+        assertFalse(tienda.alquilar(victima, juego.getId(), 1, false).isSuccess(), "Sin sesión tampoco");
+    }
+
     @Test
     void unClienteNoPuedeTocarElAlquilerDeOtro() {
         Videojuego juego = nuevoJuego(1, "30.00", "4.00");
         int duenyo = nuevoCliente();
         int intruso = nuevoCliente();
-        tienda.alquilar(duenyo, juego.getId(), 1, false);
+        alquilar(duenyo, juego.getId(), 1, false);
         int alquiler = alquilerDe(duenyo, juego.getId());
-        assertFalse(biblioteca.prorrogar(intruso, alquiler, 1, false).isSuccess());
+        assertFalse(prorrogar(intruso, alquiler, 1, false).isSuccess());
+    }
+
+    // ------------------------------------------------------------------
+    // Historial del cliente y métricas del administrador (TransaccionDAO)
+    // Añadido tras el análisis de JaCoCo: TransaccionDAOImpl solo tenía un 24 % de cobertura.
+    // ------------------------------------------------------------------
+
+    @Test
+    void historialYMetricasReflejanCompraYAlquiler() {
+        Videojuego compra = nuevoJuego(1, "20.00", "3.00");
+        Videojuego alquiler = nuevoJuego(1, "30.00", "4.50");
+        int cliente = nuevoCliente();
+        comoAdmin();
+        MetricasDTO antes = admin.getMetricas();
+
+        assertTrue(comprar(cliente, compra.getId(), false).isSuccess());
+        assertTrue(alquilar(cliente, alquiler.getId(), 2, false).isSuccess());
+
+        comoCliente(cliente);
+        List<Transaccion> historial = biblioteca.getHistorial(cliente);
+        assertEquals(2, historial.size());
+        assertEquals(List.of(TipoTransaccion.ALQUILER, TipoTransaccion.VENTA),
+                historial.stream().map(Transaccion::getTipo).toList(), "Más reciente primero");
+        assertEquals(alquiler.getId(), historial.get(0).getLineas().get(0).getVideojuegoId());
+
+        comoAdmin();
+        MetricasDTO despues = admin.getMetricas();
+        assertEquals(antes.numVentas() + 1, despues.numVentas());
+        assertEquals(antes.numAlquileres() + 1, despues.numAlquileres());
+        assertEquals(0, antes.ingresosTotales().add(new BigDecimal("29.00")).compareTo(despues.ingresosTotales()),
+                "20,00 € de la compra + 2 semanas × 4,50 €");
+        assertEquals(antes.clavesAsignadas() + 1, despues.clavesAsignadas());
+        assertEquals(antes.clavesEnAlquiler() + 1, despues.clavesEnAlquiler());
+        List<Transaccion> ultimas = admin.getUltimasTransacciones(2);
+        assertEquals(2, ultimas.size());
+        assertTrue(ultimas.stream().allMatch(t -> t.getClienteId() == cliente));
+        assertEquals(1, admin.getUltimasTransacciones(-5).size(), "Límite no válido: se ajusta a 1 (SEC-08)");
+        SessionContext.cerrar();
     }
 
     // ------------------------------------------------------------------
     // Utilidades de los tests
     // ------------------------------------------------------------------
+
+    // Envoltorios: abren la sesión del cliente que hace cada operación, como haría la interfaz
+    private static void comoCliente(int clienteId) {
+        SessionContext.iniciarCliente(new Cliente(clienteId, "cliente" + clienteId, null, "c@test.com", null, 0, false));
+    }
+
+    private static OperationResult<Transaccion> comprar(int cliente, int juego, boolean canjear) {
+        comoCliente(cliente);
+        return tienda.comprar(cliente, juego, canjear);
+    }
+
+    private static OperationResult<Transaccion> alquilar(int cliente, int juego, int semanas, boolean canjear) {
+        comoCliente(cliente);
+        return tienda.alquilar(cliente, juego, semanas, canjear);
+    }
+
+    private static OperationResult<com.pablo.gamestore.model.Reserva> reservar(int cliente, int juego) {
+        comoCliente(cliente);
+        return tienda.reservar(cliente, juego);
+    }
+
+    private static OperationResult<com.pablo.gamestore.model.AlquilerDetalle> prorrogar(int cliente, int alquiler, int semanas, boolean canjear) {
+        comoCliente(cliente);
+        return biblioteca.prorrogar(cliente, alquiler, semanas, canjear);
+    }
+
+    private static OperationResult<com.pablo.gamestore.model.AlquilerDetalle> reactivar(int cliente, int alquiler, int semanas, boolean canjear) {
+        comoCliente(cliente);
+        return biblioteca.reactivar(cliente, alquiler, semanas, canjear);
+    }
+
+    private static com.pablo.gamestore.dto.ContextoClienteDTO contexto(int cliente) {
+        comoCliente(cliente);
+        return tienda.getContextoCliente(cliente);
+    }
+
+    private static List<BibliotecaItemDTO> bibliotecaDe(int cliente) {
+        comoCliente(cliente);
+        return biblioteca.getBiblioteca(cliente);
+    }
 
     private static void comoAdmin() {
         SessionContext.iniciarAdmin(new com.pablo.gamestore.model.UsuarioSistema("admin", null, "ADMIN"));
@@ -352,7 +514,7 @@ class ReglasNegocioIntegracionTest {
     }
 
     private static int alquilerDe(int clienteId, int videojuegoId) {
-        return biblioteca.getBiblioteca(clienteId).stream()
+        return bibliotecaDe(clienteId).stream()
                 .filter(i -> i.getVideojuegoId() == videojuegoId && !i.esPermanente())
                 .mapToInt(BibliotecaItemDTO::getAlquilerDetalleId).findFirst().orElseThrow();
     }
@@ -396,6 +558,14 @@ class ReglasNegocioIntegracionTest {
 
     private static int entero(String sql, int param) {
         return TransactionManager.lectura(conn -> consulta(conn, sql, param).getInt(1));
+    }
+
+    private static int entero(String sql, int ignorado, String param) {
+        return TransactionManager.lectura(conn -> {
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, param);
+            return primero(ps).getInt(1);
+        });
     }
 
     private static String texto(String sql, int param) {
