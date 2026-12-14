@@ -47,9 +47,20 @@ public class GeminiClient {
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(TIMEOUT_SEGUNDOS)).build();
     }
 
-    /** Hay una clave real configurada en el .env (la de ejemplo no cuenta). */
+    /**
+     * Hay una clave real configurada en el .env (la de ejemplo no cuenta) y la URL usa HTTPS.
+     * SEC-10: si GEMINI_API_URL fuera http:// la clave viajaría sin cifrar, así que no se envía nada.
+     */
     public boolean estaConfigurado() {
-        return !apiKey.isBlank() && !apiKey.startsWith("tu_clave");
+        return !apiKey.isBlank() && !apiKey.startsWith("tu_clave") && usaHttps(apiUrl);
+    }
+
+    static boolean usaHttps(String url) {
+        try {
+            return url != null && "https".equalsIgnoreCase(URI.create(url).getScheme());
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**

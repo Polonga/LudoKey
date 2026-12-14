@@ -46,6 +46,17 @@ public final class SessionContext {
         return adminActual;
     }
 
+    /**
+     * Un cliente solo puede operar sobre SU cuenta (auditoría de seguridad SEC-02).
+     * Los servicios de cliente reciben el id como parámetro; aquí se comprueba que es el
+     * del cliente que ha iniciado sesión, para no depender solo de la interfaz.
+     */
+    public static void exigirCliente(int clienteId) {
+        if (clienteActual == null || clienteActual.getId() != clienteId) {
+            throw new AccesoDenegadoException("No puedes consultar ni modificar la cuenta de otro cliente.");
+        }
+    }
+
     /** RF-10: lanza AccesoDenegadoException si quien llama no es administrador. */
     public static void exigirAdmin() {
         if (!esAdmin()) {

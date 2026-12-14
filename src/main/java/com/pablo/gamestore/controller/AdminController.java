@@ -188,11 +188,8 @@ public class AdminController {
     // ------------------------------------------------------------------
 
     private void configurarFormulario() {
-        cbPegi.getItems().setAll(Arrays.stream(ReglasNegocio.PEGI_VALIDOS).boxed().toList());
-        cbPegi.setConverter(new StringConverter<>() {
-            @Override public String toString(Integer p) { return p == null ? "" : "PEGI " + p; }
-            @Override public Integer fromString(String s) { return null; }
-        });
+        cbPegi.getItems().setAll(ReglasNegocio.PEGI_VALIDOS);
+        cbPegi.setConverter(new ConversorPegi());
         tablaJuegos.getSelectionModel().selectedItemProperty().addListener((o, antes, juego) -> {
             if (juego != null) {
                 cargarEnFormulario(juego);
@@ -202,6 +199,15 @@ public class AdminController {
         cbCantidadClaves.getItems().setAll(1, 3, 5, 10, 25);
         cbCantidadClaves.setValue(5);
         cbJuegosClaves.valueProperty().addListener((o, a, b) -> cargarClavesDelJuego());
+    }
+
+    /**
+     * Texto "PEGI 12" del desplegable. Clase estática en vez de anónima para no retener una
+     * referencia al controlador (SpotBugs SIC_INNER_SHOULD_BE_STATIC_ANON).
+     */
+    private static final class ConversorPegi extends StringConverter<Integer> {
+        @Override public String toString(Integer p) { return p == null ? "" : "PEGI " + p; }
+        @Override public Integer fromString(String s) { return null; }
     }
 
     private void cargarEnFormulario(Videojuego v) {
@@ -288,9 +294,11 @@ public class AdminController {
     }
 
     private static BigDecimal leerPrecio(TextField campo, String nombre) {
+        // SpotBugs DCN_NULLPOINTER_EXCEPTION: se comprueba el null en vez de capturar la NullPointerException
+        String texto = campo.getText() == null ? "" : campo.getText().trim();
         try {
-            return new BigDecimal(campo.getText().trim().replace(',', '.'));
-        } catch (NumberFormatException | NullPointerException e) {
+            return new BigDecimal(texto.replace(',', '.'));
+        } catch (NumberFormatException e) {
             Notificacion.error("El " + nombre + " no es un número válido (ej. 29,99).");
             return null;
         }

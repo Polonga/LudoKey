@@ -10,8 +10,14 @@ import java.util.List;
 public final class PasswordPolicy {
 
     public static final int LONGITUD_MINIMA = 8;
+    /**
+     * BCrypt solo tiene en cuenta los primeros 72 bytes: con contraseñas más largas, dos
+     * distintas con el mismo principio se aceptarían como iguales (auditoría SEC-08).
+     * 64 caracteres deja margen para caracteres de 2 bytes como la ñ o las tildes.
+     */
+    public static final int LONGITUD_MAXIMA = 64;
     public static final String DESCRIPCION =
-            "Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.";
+            "Entre 8 y 64 caracteres, con mayúscula, minúscula, número y símbolo.";
 
     private PasswordPolicy() {
     }
@@ -21,6 +27,8 @@ public final class PasswordPolicy {
         List<String> fallos = new ArrayList<>();
         if (password == null || password.length() < LONGITUD_MINIMA) {
             fallos.add("al menos " + LONGITUD_MINIMA + " caracteres");
+        } else if (password.length() > LONGITUD_MAXIMA) {
+            fallos.add("como máximo " + LONGITUD_MAXIMA + " caracteres");
         }
         String p = password == null ? "" : password;
         if (p.chars().noneMatch(Character::isUpperCase)) {

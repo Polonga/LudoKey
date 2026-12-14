@@ -27,6 +27,8 @@ import java.util.concurrent.CompletableFuture;
 public class IaService {
 
     private static final int MAX_SINOPSIS = 600;
+    /** Longitud máxima del texto del cliente que se envía a la IA (auditoría SEC-09). */
+    static final int MAX_CONSULTA = 200;
 
     private final GeminiClient gemini;
 
@@ -55,7 +57,7 @@ public class IaService {
                 - "pegi": clasificación PEGI oficial (uno de: 3, 7, 12, 16, 18)
                 - "sinopsis": descripción comercial en español de máximo 2 frases
                 Si no conoces este videojuego con seguridad, devuelve {"desconocido": true}.
-                """.formatted(titulo.trim().replace("\"", "'"));
+                """.formatted(textoSeguroParaPrompt(titulo));
         return gemini.generarJson(prompt).thenApply(json -> json.flatMap(IaService::leerFicha));
     }
 
@@ -85,9 +87,20 @@ public class IaService {
                 Devuelve SOLO un array JSON con los ids de los juegos de ESTE catálogo que encajen
                 con la petición, ordenados de más a menos afín (máximo 6). Ejemplo: [4, 1].
                 Si ninguno encaja, devuelve [].
-                """.formatted(descripcion.trim().replace("\"", "'"), lista);
+                """.formatted(textoSeguroParaPrompt(descripcion), lista);
 
         return gemini.generarJson(prompt).thenApply(json -> json.flatMap(texto -> leerIds(texto, porId)));
+    }
+
+    /**
+     * Prepara el texto libre del cliente para meterlo en el prompt (SEC-09):
+     * sin comillas dobles (no puede cerrar la cita), sin saltos de línea ni caracteres
+     * de control (no puede simular instrucciones nuevas) y con una longitud máxima
+     * (no puede disparar el consumo de la cuota de la API).
+     */
+    static String textoSeguroParaPrompt(String texto) {
+        String limpio = texto.replace("\"", "'").replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").trim();
+        return limpio.length() > MAX_CONSULTA ? limpio.substring(0, MAX_CONSULTA) : limpio;
     }
 
     private static Optional<FichaTecnicaIA> leerFicha(String json) {
@@ -98,7 +111,7 @@ public class IaService {
             }
             String genero = o.get("genero").getAsString().trim();
             String sinopsis = o.get("sinopsis").getAsString().trim();
-            int pegi = pegiOficialMasCercano(o.get("pegi").getAsInt());
+            int pegi = ajustarAPegiOficial(o.get("pegi").getAsInt());
             if (genero.isEmpty() || genero.length() > 50 || sinopsis.isEmpty()) {
                 return Optional.empty();
             }
@@ -127,14 +140,22 @@ public class IaService {
         }
     }
 
-    /** Si la IA devuelve un número que no es PEGI oficial (p. ej. 17) se ajusta al más cercano. */
-    static int pegiOficialMasCercano(int valor) {
-        int mejor = ReglasNegocio.PEGI_VALIDOS[0];
+    /**
+     * Ajusta la edad que devuelve la IA a una clasificación PEGI oficial (3, 7, 12, 16, 18).
+     *
+     * PEGI indica una edad MÍNIMA, así que el ajuste nunca puede rebajarla: se elige la
+     * primera clasificación oficial mayor o igual que el valor (17 → 18, 13 → 16, 4 → 7).
+     * Por encima de 18 se queda en 18 y por debajo de 3, en 3.
+     *
+     * Corrección (entrega 3): antes se elegía el valor "más cercano" y, en caso de empate
+     * o cercanía, ganaba el inferior: 17 se convertía en PEGI 16.
+     */
+    static int ajustarAPegiOficial(int valor) {
         for (int p : ReglasNegocio.PEGI_VALIDOS) {
-            if (Math.abs(p - valor) < Math.abs(mejor - valor)) {
-                mejor = p;
+            if (p >= valor) {
+                return p;
             }
         }
-        return mejor;
+        return ReglasNegocio.PEGI_VALIDOS.get(ReglasNegocio.PEGI_VALIDOS.size() - 1);
     }
 }

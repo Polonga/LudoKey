@@ -28,6 +28,7 @@ import com.pablo.gamestore.model.Reserva;
 import com.pablo.gamestore.model.TipoTransaccion;
 import com.pablo.gamestore.model.Transaccion;
 import com.pablo.gamestore.model.Videojuego;
+import com.pablo.gamestore.security.SessionContext;
 import com.pablo.gamestore.util.Formatos;
 
 import java.math.BigDecimal;
@@ -89,6 +90,7 @@ public class TiendaService extends ServicioBase {
 
     /** Estado del cliente respecto al catálogo (3 consultas en total, no una por juego). */
     public ContextoClienteDTO getContextoCliente(int clienteId) {
+        SessionContext.exigirCliente(clienteId);
         return leer(conn -> {
             Cliente cliente = clienteDAO.findById(conn, clienteId)
                     .orElseThrow(() -> new BusinessException("El cliente no existe."));
@@ -111,6 +113,7 @@ public class TiendaService extends ServicioBase {
     }
 
     public ImporteDTO presupuestoAlquiler(Videojuego juego, int semanas, boolean canjear, int puntosCliente) {
+        CalculadoraImportes.validarSemanas(semanas);
         return CalculadoraImportes.calcular(
                 CalculadoraImportes.precioSemanas(juego.getPrecioAlquilerSemana(), semanas),
                 BigDecimal.ZERO, canjear, puntosCliente);
@@ -122,6 +125,7 @@ public class TiendaService extends ServicioBase {
 
     public OperationResult<Transaccion> comprar(int clienteId, int videojuegoId, boolean canjearPuntos) {
         return ejecutar(() -> enTransaccion(conn -> {
+            SessionContext.exigirCliente(clienteId);
             Cliente cliente = cargarCliente(conn, clienteId);
             Videojuego juego = cargarJuegoActivo(conn, videojuegoId);
             comprobarNoDuplicado(conn, clienteId, videojuegoId);
@@ -152,6 +156,7 @@ public class TiendaService extends ServicioBase {
 
     public OperationResult<Transaccion> alquilar(int clienteId, int videojuegoId, int semanas, boolean canjearPuntos) {
         return ejecutar(() -> {
+            SessionContext.exigirCliente(clienteId);
             CalculadoraImportes.validarSemanas(semanas);
             OperationResult<Transaccion> resultado = enTransaccion(conn -> {
                 Cliente cliente = cargarCliente(conn, clienteId);
@@ -197,6 +202,7 @@ public class TiendaService extends ServicioBase {
 
     public OperationResult<Reserva> reservar(int clienteId, int videojuegoId) {
         return ejecutar(() -> enTransaccion(conn -> {
+            SessionContext.exigirCliente(clienteId);
             cargarCliente(conn, clienteId);
             Videojuego juego = cargarJuegoActivo(conn, videojuegoId);
             comprobarNoDuplicado(conn, clienteId, videojuegoId);

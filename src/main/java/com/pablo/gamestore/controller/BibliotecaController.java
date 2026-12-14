@@ -35,6 +35,7 @@ import javafx.scene.layout.VBox;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -159,7 +160,7 @@ public class BibliotecaController {
         HBox fila = new HBox(18, Componentes.portada(item.getTitulo(), item.getGenero(), 78), info, estado, acciones);
         fila.getChildren().get(0).getStyleClass().add("cover-small");
         fila.setAlignment(Pos.CENTER_LEFT);
-        fila.getStyleClass().addAll("library-row", "row-" + item.getSemaforo().name().toLowerCase());
+        fila.getStyleClass().addAll("library-row", "row-" + item.getSemaforo().name().toLowerCase(Locale.ROOT));
         return fila;
     }
 

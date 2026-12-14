@@ -40,6 +40,12 @@ public class VencimientoService extends ServicioBase {
     public record Resumen(int suspendidos, int revocados, int terminados, int clavesApartadasParaReservas) {
     }
 
+    /**
+     * Resultado de cerrar una licencia. Sustituye a un Boolean que podía valer null
+     * para indicar "ya estaba cerrada" (SpotBugs NP_BOOLEAN_RETURN_NULL).
+     */
+    private enum Cierre { YA_CERRADA, DEVUELTA_A_TIENDA, APARTADA_PARA_RESERVA }
+
     private final AlquilerDetalleDAO alquilerDetalleDAO;
     private final ClaveDigitalDAO claveDigitalDAO;
     private final ClienteDAO clienteDAO;
@@ -95,21 +101,22 @@ public class VencimientoService extends ServicioBase {
      */
     private void liberar(AlquilerDetalle d, boolean sancionar, int[] contadores) {
         try {
-            Boolean reasignada = enTransaccion(conn -> {
+            Cierre cierre = enTransaccion(conn -> {
                 if (!alquilerDetalleDAO.revocar(conn, d.getId())) {
-                    return null; // Otro proceso ya la cerró
+                    return Cierre.YA_CERRADA; // Otro proceso ya la cerró
                 }
                 if (sancionar) {
                     clienteDAO.setSancionado(conn, d.getClienteId(), true);
                 }
                 claveDigitalDAO.cambiarEstado(conn, d.getClaveDigitalId(), EstadoClave.EN_ALQUILER, EstadoClave.DISPONIBLE);
-                return asignadorReservas.asignarClaveLibre(conn, d.getVideojuegoId(), d.getClaveDigitalId()).isPresent();
+                return asignadorReservas.asignarClaveLibre(conn, d.getVideojuegoId(), d.getClaveDigitalId()).isPresent()
+                        ? Cierre.APARTADA_PARA_RESERVA : Cierre.DEVUELTA_A_TIENDA;
             });
-            if (reasignada == null) {
+            if (cierre == Cierre.YA_CERRADA) {
                 return;
             }
             contadores[sancionar ? 0 : 1]++;
-            if (reasignada) {
+            if (cierre == Cierre.APARTADA_PARA_RESERVA) {
                 contadores[2]++;
             }
         } catch (DataAccessException e) {

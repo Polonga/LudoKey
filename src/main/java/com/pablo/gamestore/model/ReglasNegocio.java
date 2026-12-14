@@ -1,6 +1,7 @@
 package com.pablo.gamestore.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Constantes de las reglas de negocio del apartado 6.6 del documento de diseño.
@@ -35,18 +36,16 @@ public final class ReglasNegocio {
     /** La extensión solo se puede pedir cuando quedan estos días o menos para que caduque. */
     public static final int DIAS_ANTES_PARA_EXTENDER = 3;
 
-    /** Clasificaciones PEGI oficiales admitidas. */
-    public static final int[] PEGI_VALIDOS = {3, 7, 12, 16, 18};
+    /**
+     * Clasificaciones PEGI oficiales admitidas, de menor a mayor.
+     * Lista inmutable: antes era un int[] público que cualquier clase podía modificar (SpotBugs MS_MUTABLE_ARRAY).
+     */
+    public static final List<Integer> PEGI_VALIDOS = List.of(3, 7, 12, 16, 18);
 
     private ReglasNegocio() {
     }
 
     public static boolean esPegiValido(int pegi) {
-        for (int p : PEGI_VALIDOS) {
-            if (p == pegi) {
-                return true;
-            }
-        }
-        return false;
+        return PEGI_VALIDOS.contains(pegi);
     }
 }

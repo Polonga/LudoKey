@@ -26,6 +26,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -40,6 +41,11 @@ public class AdminService extends ServicioBase {
     private static final String ALFABETO_CODIGOS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Sin 0/O ni 1/I para no confundir
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("9999.99");
+    /** Límites que antes solo ponía la interfaz (auditoría SEC-08). */
+    static final int MAX_SINOPSIS = 2000;
+    static final int MAX_CODIGOS_POR_LOTE = 500;
+    static final int MAX_CODIGOS_GENERADOS = 100;
+    static final int MAX_TRANSACCIONES_LISTADO = 500;
 
     private final VideojuegoDAO videojuegoDAO;
     private final ClaveDigitalDAO claveDigitalDAO;
@@ -121,6 +127,9 @@ public class AdminService extends ServicioBase {
         if (v.getGenero().isEmpty() || v.getGenero().length() > 50) {
             throw new BusinessException("El género es obligatorio (máximo 50 caracteres).");
         }
+        if (v.getSinopsis() != null && v.getSinopsis().length() > MAX_SINOPSIS) {
+            throw new BusinessException("La sinopsis no puede superar los " + MAX_SINOPSIS + " caracteres.");
+        }
         if (!ReglasNegocio.esPegiValido(v.getPegi())) {
             throw new BusinessException("La clasificación PEGI debe ser 3, 7, 12, 16 o 18.");
         }
@@ -195,7 +204,7 @@ public class AdminService extends ServicioBase {
         Set<String> unicos = new LinkedHashSet<>();
         List<String> duplicadosEnLote = new ArrayList<>();
         for (String bruto : codigosTexto) {
-            String codigo = bruto == null ? "" : bruto.trim().toUpperCase();
+            String codigo = bruto == null ? "" : bruto.trim().toUpperCase(Locale.ROOT);
             if (codigo.isEmpty()) {
                 continue;
             }
@@ -213,12 +222,21 @@ public class AdminService extends ServicioBase {
         if (unicos.isEmpty()) {
             throw new BusinessException("Introduce al menos un código de activación.");
         }
+        if (unicos.size() > MAX_CODIGOS_POR_LOTE) {
+            throw new BusinessException("Un lote puede tener como máximo " + MAX_CODIGOS_POR_LOTE + " códigos.");
+        }
         return new ArrayList<>(unicos);
     }
 
     /** Genera códigos aleatorios con el formato XX-XXXX-XXXX-XXXX (prefijo = iniciales del título). */
     public List<String> generarCodigosAleatorios(String titulo, int cantidad) {
         SessionContext.exigirAdmin();
+        if (titulo == null || titulo.isBlank()) {
+            throw new BusinessException("Selecciona un videojuego para generar sus códigos.");
+        }
+        if (cantidad < 1 || cantidad > MAX_CODIGOS_GENERADOS) {
+            throw new BusinessException("Se pueden generar entre 1 y " + MAX_CODIGOS_GENERADOS + " códigos de una vez.");
+        }
         String prefijo = prefijoDesdeTitulo(titulo);
         Set<String> codigos = new LinkedHashSet<>();
         while (codigos.size() < cantidad) {
@@ -229,7 +247,7 @@ public class AdminService extends ServicioBase {
 
     private static String prefijoDesdeTitulo(String titulo) {
         StringBuilder sb = new StringBuilder();
-        for (String palabra : titulo.replaceAll("['’]", "").replaceAll("[^A-Za-z0-9 ]", " ").trim().toUpperCase().split("\\s+")) {
+        for (String palabra : titulo.replaceAll("['’]", "").replaceAll("[^A-Za-z0-9 ]", " ").trim().toUpperCase(Locale.ROOT).split("\\s+")) {
             if (!palabra.isEmpty() && sb.length() < 3) {
                 sb.append(palabra.charAt(0));
             }
@@ -274,7 +292,8 @@ public class AdminService extends ServicioBase {
 
     public List<Transaccion> getUltimasTransacciones(int limite) {
         SessionContext.exigirAdmin();
-        return leer(conn -> transaccionDAO.findUltimas(conn, limite));
+        int limiteSeguro = Math.max(1, Math.min(limite, MAX_TRANSACCIONES_LISTADO));
+        return leer(conn -> transaccionDAO.findUltimas(conn, limiteSeguro));
     }
 
     public MetricasDTO getMetricas() {

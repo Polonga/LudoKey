@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class VideojuegoDAOImpl extends JdbcDAO implements VideojuegoDAO {
@@ -47,8 +48,9 @@ public class VideojuegoDAOImpl extends JdbcDAO implements VideojuegoDAO {
         StringBuilder sql = new StringBuilder(SELECT_CON_STOCK).append(" WHERE v.activo = TRUE");
         List<Object> params = new ArrayList<>();
         if (texto != null && !texto.isBlank()) {
-            sql.append(" AND (LOWER(v.titulo) LIKE ? OR LOWER(v.sinopsis) LIKE ? OR LOWER(v.genero) LIKE ?)");
-            String patron = "%" + texto.trim().toLowerCase() + "%";
+            sql.append(" AND (LOWER(v.titulo) LIKE ? ESCAPE '!' OR LOWER(v.sinopsis) LIKE ? ESCAPE '!'"
+                    + " OR LOWER(v.genero) LIKE ? ESCAPE '!')");
+            String patron = "%" + escaparLike(texto.trim().toLowerCase(Locale.ROOT)) + "%";
             params.add(patron);
             params.add(patron);
             params.add(patron);
@@ -67,6 +69,15 @@ public class VideojuegoDAOImpl extends JdbcDAO implements VideojuegoDAO {
         }
         sql.append(" ORDER BY v.titulo");
         return consultarLista(conn, sql.toString(), this::mapear, params.toArray());
+    }
+
+    /**
+     * Hace que %, _ y el propio carácter de escape escritos por el usuario se busquen
+     * literalmente. Sin esto, buscar "%" o "_" devolvía el catálogo entero.
+     * Se usa '!' como escape porque la barra invertida se interpreta distinto en MySQL y en H2.
+     */
+    static String escaparLike(String texto) {
+        return texto.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     @Override

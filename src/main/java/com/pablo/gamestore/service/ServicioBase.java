@@ -23,6 +23,7 @@ abstract class ServicioBase {
      * Ejecuta una operación de negocio y convierte cualquier excepción en un error legible.
      *  - BusinessException / AccesoDenegadoException: el mensaje es para el usuario.
      *  - DataAccessException: fallo técnico; se registra en el log y se da un mensaje genérico.
+     *  - Cualquier otra RuntimeException: igual, con un mensaje genérico.
      */
     protected <T> OperationResult<T> ejecutar(Supplier<OperationResult<T>> operacion) {
         try {
@@ -33,6 +34,11 @@ abstract class ServicioBase {
             LOG.error("Error de base de datos", e);
             return OperationResult.error("No se pudo completar la operación por un error de base de datos. "
                     + "No se ha realizado ningún cargo.");
+        } catch (RuntimeException e) {
+            // SEC-07: cualquier fallo inesperado se registra en el log, pero el usuario
+            // solo ve un mensaje genérico (sin trazas, nombres de tablas ni detalles internos)
+            LOG.error("Error inesperado en una operación de negocio", e);
+            return OperationResult.error("Se produjo un error inesperado. No se ha realizado ningún cargo.");
         }
     }
 

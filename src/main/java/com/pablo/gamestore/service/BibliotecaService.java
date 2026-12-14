@@ -20,6 +20,7 @@ import com.pablo.gamestore.model.ReglasNegocio;
 import com.pablo.gamestore.model.Reserva;
 import com.pablo.gamestore.model.TipoTransaccion;
 import com.pablo.gamestore.model.Transaccion;
+import com.pablo.gamestore.security.SessionContext;
 import com.pablo.gamestore.util.Formatos;
 
 import java.math.BigDecimal;
@@ -71,6 +72,7 @@ public class BibliotecaService extends ServicioBase {
 
     /** Títulos del cliente con su semáforo calculado. Antes se actualizan los vencimientos. */
     public List<BibliotecaItemDTO> getBiblioteca(int clienteId) {
+        SessionContext.exigirCliente(clienteId);
         vencimientoService.procesar();
         LocalDateTime ahora = LocalDateTime.now();
         List<BibliotecaItemDTO> items = leer(conn -> bibliotecaDAO.findItemsCliente(conn, clienteId));
@@ -83,14 +85,17 @@ public class BibliotecaService extends ServicioBase {
     }
 
     public List<Transaccion> getHistorial(int clienteId) {
+        SessionContext.exigirCliente(clienteId);
         return leer(conn -> transaccionDAO.findByCliente(conn, clienteId));
     }
 
     public List<Reserva> getReservas(int clienteId) {
+        SessionContext.exigirCliente(clienteId);
         return leer(conn -> reservaDAO.findByCliente(conn, clienteId));
     }
 
     public Cliente getCliente(int clienteId) {
+        SessionContext.exigirCliente(clienteId);
         return leer(conn -> clienteDAO.findById(conn, clienteId))
                 .orElseThrow(() -> new BusinessException("El cliente no existe."));
     }
@@ -111,6 +116,7 @@ public class BibliotecaService extends ServicioBase {
     // ------------------------------------------------------------------
 
     public PresupuestoRenovacion presupuestoProrroga(int clienteId, int alquilerId, int semanas, boolean canjear) {
+        CalculadoraImportes.validarSemanas(semanas);
         AlquilerDetalle d = cargarAlquilerDelCliente(clienteId, alquilerId);
         Cliente cliente = getCliente(clienteId);
         return new PresupuestoRenovacion(
@@ -121,6 +127,7 @@ public class BibliotecaService extends ServicioBase {
 
     public OperationResult<AlquilerDetalle> prorrogar(int clienteId, int alquilerId, int semanas, boolean canjear) {
         return ejecutar(() -> {
+            SessionContext.exigirCliente(clienteId);
             CalculadoraImportes.validarSemanas(semanas);
             LocalDateTime ahora = LocalDateTime.now();
             OperationResult<AlquilerDetalle> resultado = enTransaccion(conn -> {
@@ -134,7 +141,8 @@ public class BibliotecaService extends ServicioBase {
                             + ReglasNegocio.DIAS_ANTES_PARA_EXTENDER + " días o menos (a partir del "
                             + Formatos.fechaHora(d.inicioVentanaExtension()) + ").");
                 }
-                Cliente cliente = clienteDAO.findById(conn, clienteId).orElseThrow();
+                Cliente cliente = clienteDAO.findById(conn, clienteId)
+                        .orElseThrow(() -> new BusinessException("El cliente no existe."));
                 ImporteDTO importe = CalculadoraImportes.calcular(
                         CalculadoraImportes.precioSemanas(d.getPrecioAlquilerSemana(), semanas),
                         BigDecimal.ZERO, canjear, cliente.getPuntosFidelidad());
@@ -158,6 +166,7 @@ public class BibliotecaService extends ServicioBase {
     // ------------------------------------------------------------------
 
     public PresupuestoRenovacion presupuestoReactivacion(int clienteId, int alquilerId, int semanas, boolean canjear) {
+        CalculadoraImportes.validarSemanas(semanas);
         LocalDateTime ahora = LocalDateTime.now();
         AlquilerDetalle d = cargarAlquilerDelCliente(clienteId, alquilerId);
         Cliente cliente = getCliente(clienteId);
@@ -169,6 +178,7 @@ public class BibliotecaService extends ServicioBase {
 
     public OperationResult<AlquilerDetalle> reactivar(int clienteId, int alquilerId, int semanas, boolean canjear) {
         return ejecutar(() -> {
+            SessionContext.exigirCliente(clienteId);
             CalculadoraImportes.validarSemanas(semanas);
             LocalDateTime ahora = LocalDateTime.now();
             OperationResult<AlquilerDetalle> resultado = enTransaccion(conn -> {
@@ -182,7 +192,8 @@ public class BibliotecaService extends ServicioBase {
                     throw new BusinessException("El alquiler sigue en plazo: usa \"Extender alquiler\" (sin recargo).");
                 }
                 comprobarExtensionDisponible(d);
-                Cliente cliente = clienteDAO.findById(conn, clienteId).orElseThrow();
+                Cliente cliente = clienteDAO.findById(conn, clienteId)
+                        .orElseThrow(() -> new BusinessException("El cliente no existe."));
                 BigDecimal recargo = d.calcularPenalizacion(ahora);
                 ImporteDTO importe = CalculadoraImportes.calcular(
                         CalculadoraImportes.precioSemanas(d.getPrecioAlquilerSemana(), semanas),
@@ -228,6 +239,7 @@ public class BibliotecaService extends ServicioBase {
     }
 
     private AlquilerDetalle cargarAlquilerDelCliente(int clienteId, int alquilerId) {
+        SessionContext.exigirCliente(clienteId);
         return leer(conn -> cargarAlquilerDelCliente(conn, clienteId, alquilerId));
     }
 

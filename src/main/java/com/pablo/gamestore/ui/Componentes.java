@@ -7,6 +7,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.Locale;
+
 /**
  * Piezas visuales reutilizadas en varias pantallas (antes cada controlador
  * construía las suyas con estilos en línea repetidos).
@@ -72,13 +74,25 @@ public final class Componentes {
      */
     public static StackPane portada(String titulo, String genero, double alto) {
         StackPane p = new StackPane();
-        p.getStyleClass().addAll("cover", PORTADAS[Math.abs(genero.toLowerCase().hashCode()) % PORTADAS.length]);
+        p.getStyleClass().addAll("cover", PORTADAS[indicePortada(genero, PORTADAS.length)]);
         p.setMinHeight(alto);
         p.setPrefHeight(alto);
         Label iniciales = new Label(iniciales(titulo));
         iniciales.getStyleClass().add("cover-text");
         p.getChildren().add(iniciales);
         return p;
+    }
+
+    /**
+     * Elige el color de la carátula según el género (siempre el mismo para el mismo género).
+     *
+     * Corrección (SpotBugs RV_ABSOLUTE_VALUE_OF_HASHCODE): con Math.abs(hashCode()) % n,
+     * si el hashCode valía Integer.MIN_VALUE el resultado era negativo y la tienda fallaba
+     * con ArrayIndexOutOfBoundsException. Math.floorMod siempre devuelve un valor en [0, n).
+     */
+    static int indicePortada(String genero, int numeroColores) {
+        String clave = genero == null ? "" : genero.toLowerCase(Locale.ROOT);
+        return Math.floorMod(clave.hashCode(), numeroColores);
     }
 
     /** Mensaje centrado para listas vacías. */

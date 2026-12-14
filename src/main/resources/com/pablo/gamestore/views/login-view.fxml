@@ -34,18 +34,16 @@
                         <Label text="Contraseña" styleClass="field-label"/>
                         <PasswordField fx:id="txtLoginPass" promptText="Tu contraseña" onAction="#handleLogin"/>
                     </VBox>
+                    <CheckBox fx:id="chkRecordar" text="Recordar este perfil en este equipo"/>
                     <Button fx:id="btnLogin" text="Entrar" maxWidth="Infinity" onAction="#handleLogin"
                             styleClass="btn-primary, btn-lg" defaultButton="true"/>
 
-                    <!-- Modo depuración: accesos rápidos a las cuentas de prueba -->
-                    <VBox spacing="8.0" alignment="CENTER" styleClass="debug-box">
-                        <Label text="Modo depuración · cuentas de prueba" styleClass="debug-label"/>
-                        <HBox spacing="10.0" alignment="CENTER">
-                            <Button text="Cliente: pablo" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                                    onAction="#fillPablo" styleClass="btn-ghost, btn-sm"/>
-                            <Button text="Admin: admin" HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                                    onAction="#fillAdmin" styleClass="btn-ghost, btn-sm"/>
-                        </HBox>
+                    <!-- Perfiles guardados en este equipo: entrar con un clic, como en una red social.
+                         Sustituyen a los botones de depuración que rellenaban admin/admin (auditoría SEC-01). -->
+                    <VBox fx:id="boxPerfiles" spacing="8.0" alignment="CENTER" styleClass="debug-box"
+                          managed="false" visible="false">
+                        <Label text="Perfiles guardados en este equipo" styleClass="debug-label"/>
+                        <VBox fx:id="listaPerfiles" spacing="8.0"/>
                     </VBox>
                 </VBox>
             </Tab>

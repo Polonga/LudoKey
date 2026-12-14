@@ -113,3 +113,14 @@ CREATE TABLE IF NOT EXISTS reservas (
     CONSTRAINT ck_reservas_estado CHECK (estado_reserva IN ('PENDIENTE', 'COMPLETADA'))
 );
 CREATE INDEX idx_reservas_cola ON reservas (videojuego_id, estado_reserva, fecha_reserva);
+
+-- Perfiles guardados ("entrar con un clic", entrega 3 · auditoría SEC-01).
+-- Solo se guarda el hash SHA-256 del token; el token en claro está únicamente en el equipo del usuario.
+CREATE TABLE IF NOT EXISTS perfiles_guardados (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    username   VARCHAR(50) NOT NULL,
+    rol        VARCHAR(20) NOT NULL,
+    token_hash CHAR(64)    NOT NULL UNIQUE,
+    creado     TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_perfiles_rol CHECK (rol IN ('ADMIN', 'CLIENTE'))
+);

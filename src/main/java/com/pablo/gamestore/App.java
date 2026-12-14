@@ -36,7 +36,9 @@ public class App extends Application {
             DatabaseConnection.inicializar();
         } catch (RuntimeException e) {
             LOG.error("No se pudo abrir la base de datos", e);
-            Dialogos.error("No se pudo abrir la base de datos", e.getMessage());
+            // SEC-07: el detalle técnico (usuario, host, SQL...) va solo al log, no a la pantalla
+            Dialogos.error("No se pudo abrir la base de datos",
+                    "Revisa la configuración de la base de datos en el fichero .env. El detalle está en el registro (log).");
             Platform.exit();
             return;
         }

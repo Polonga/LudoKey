@@ -3,6 +3,7 @@ package com.pablo.gamestore.controller;
 import com.pablo.gamestore.config.AppConfig;
 import com.pablo.gamestore.model.Cliente;
 import com.pablo.gamestore.security.PasswordPolicy;
+import com.pablo.gamestore.security.PerfilGuardado;
 import com.pablo.gamestore.security.Rol;
 import com.pablo.gamestore.service.AuthService;
 import com.pablo.gamestore.service.OperationResult;
@@ -11,9 +12,14 @@ import com.pablo.gamestore.ui.ViewNavigator;
 import com.pablo.gamestore.ui.Vista;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
 import java.util.List;
 
@@ -27,6 +33,9 @@ public class LoginController {
     @FXML private TextField txtLoginUser;
     @FXML private PasswordField txtLoginPass;
     @FXML private Button btnLogin;
+    @FXML private CheckBox chkRecordar;
+    @FXML private VBox boxPerfiles;
+    @FXML private VBox listaPerfiles;
     @FXML private TextField txtRegUser;
     @FXML private TextField txtRegEmail;
     @FXML private TextField txtRegTelefono;
@@ -44,6 +53,43 @@ public class LoginController {
         lblRequisitos.setText(PasswordPolicy.DESCRIPCION);
         // Indicador en vivo de los requisitos de la contraseña
         txtRegPass.textProperty().addListener((obs, antes, ahora) -> actualizarRequisitos(ahora));
+        mostrarPerfilesGuardados();
+    }
+
+    /** Un botón "Continuar como ..." por cada perfil guardado en este equipo, con su botón para olvidarlo. */
+    private void mostrarPerfilesGuardados() {
+        listaPerfiles.getChildren().clear();
+        for (PerfilGuardado perfil : authService.getPerfilesGuardados()) {
+            String rol = perfil.rol() == Rol.ADMIN ? "Administrador" : "Cliente";
+            Button entrar = new Button("Continuar como " + perfil.username() + " · " + rol);
+            entrar.getStyleClass().addAll("btn-ghost", "btn-sm");
+            entrar.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(entrar, Priority.ALWAYS);
+            entrar.setOnAction(e -> entrarConPerfil(perfil.username()));
+
+            Button olvidar = new Button("✕");
+            olvidar.getStyleClass().addAll("btn-ghost", "btn-sm");
+            olvidar.setTooltip(new Tooltip("Olvidar este perfil en este equipo"));
+            olvidar.setOnAction(e -> {
+                Notificacion.resultado(authService.olvidarPerfil(perfil.username()));
+                mostrarPerfilesGuardados();
+            });
+            listaPerfiles.getChildren().add(new HBox(8.0, entrar, olvidar));
+        }
+        boolean hayPerfiles = !listaPerfiles.getChildren().isEmpty();
+        boxPerfiles.setVisible(hayPerfiles);
+        boxPerfiles.setManaged(hayPerfiles);
+    }
+
+    private void entrarConPerfil(String username) {
+        OperationResult<Rol> res = authService.entrarConPerfil(username);
+        if (res.isSuccess()) {
+            ViewNavigator.mostrar(res.getData() == Rol.ADMIN ? Vista.ADMIN : Vista.TIENDA);
+            Notificacion.exito(res.getMessage());
+        } else {
+            mostrarError(res.getMessage());
+            mostrarPerfilesGuardados();
+        }
     }
 
     private void actualizarRequisitos(String password) {
@@ -64,7 +110,8 @@ public class LoginController {
     private void handleLogin() {
         btnLogin.setDisable(true);
         try {
-            OperationResult<Rol> res = authService.login(txtLoginUser.getText(), txtLoginPass.getText());
+            OperationResult<Rol> res = authService.login(txtLoginUser.getText(), txtLoginPass.getText(),
+                    chkRecordar.isSelected());
             if (!res.isSuccess()) {
                 mostrarError(res.getMessage());
                 txtLoginPass.clear();
@@ -102,18 +149,5 @@ public class LoginController {
         lblMensaje.setText(mensaje);
         lblMensaje.setManaged(true);
         lblMensaje.setVisible(true);
-    }
-
-    // Modo depuración: rellenan las credenciales de las cuentas de prueba
-    @FXML
-    private void fillPablo() {
-        txtLoginUser.setText("pablo");
-        txtLoginPass.setText("pablo123");
-    }
-
-    @FXML
-    private void fillAdmin() {
-        txtLoginUser.setText("admin");
-        txtLoginPass.setText("admin");
     }
 }

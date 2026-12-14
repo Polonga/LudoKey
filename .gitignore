@@ -29,6 +29,8 @@ hs_err_pid*
 .env
 *.env
 application-secrets.properties
+# Perfiles guardados ("Continuar como..."): contienen tokens de acceso de este equipo
+perfiles-guardados*.properties
 
 # Archivos del sistema operativo
 .DS_Store

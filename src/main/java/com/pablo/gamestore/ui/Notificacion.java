@@ -10,6 +10,8 @@ import javafx.stage.Popup;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.util.Locale;
+
 /**
  * Aviso no intrusivo ("toast") en la parte inferior de la ventana que desaparece solo
  * (apartado 6.11: "muestran notificaciones no intrusivas"; CL-04 para los fallos de IA).
@@ -60,7 +62,7 @@ public final class Notificacion {
         etiqueta.setWrapText(true);
         etiqueta.setMaxWidth(Math.min(620, stage.getWidth() - 80));
         etiqueta.getStylesheets().addAll(stage.getScene().getStylesheets());
-        etiqueta.getStyleClass().addAll("toast", "toast-" + tipo.name().toLowerCase());
+        etiqueta.getStyleClass().addAll("toast", "toast-" + tipo.name().toLowerCase(Locale.ROOT));
 
         Popup popup = new Popup();
         popup.getContent().add(etiqueta);
