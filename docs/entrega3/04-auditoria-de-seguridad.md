@@ -50,6 +50,21 @@ El agente devolvió **12 hallazgos** y una lista de aspectos revisados sin probl
 
 **8 de 12 hallazgos corregidos** (5 por completo y 3 en parte). Los otros 4 dependen de la arquitectura o del despliegue y se aceptan de forma justificada.
 
+### Aspectos revisados
+
+La auditoría cubrió los seis ámbitos que pide el enunciado. Para cada uno, esto es lo que se comprobó, lo que está bien hecho (con su evidencia) y los hallazgos que salieron:
+
+| Ámbito | Qué se comprobó | Lo que está bien (evidencia) | Hallazgos |
+|---|---|---|---|
+| Validación de datos | Entradas vacías, formatos incorrectos, valores fuera de rango y datos manipulados | El registro valida el usuario (`^[A-Za-z0-9_.-]{3,30}$`), el correo (≤ 100), el teléfono y la contraseña. Los precios van de 0,01 a 9 999,99 €, el PEGI se limita a la lista oficial, las semanas de 1 a 2 y los códigos a `^[A-Z0-9][A-Z0-9-]{4,49}$`. Los lotes son todo o nada. La BBDD tiene `CHECK` y `UNIQUE`. | SEC-08 (corregido), SEC-11 (aceptado) |
+| Inyecciones | Construcción de las consultas SQL y tratamiento de datos externos (respuestas de la IA, *prompts*) | Todo el SQL usa `PreparedStatement` con parámetros `?`. Solo se concatenan fragmentos constantes (`" AND v.genero = ?"`). La respuesta de la IA se lee con Gson como `JsonObject` y solo se aceptan ids del catálogo. Se muestra en `Label` de JavaFX, que no interpreta HTML. | SEC-09 (corregido). **Sin inyección SQL.** |
+| Autenticación y autorización | Identidad y permisos en cada operación | Contraseñas con BCrypt (coste 12, *salt* aleatorio). El mensaje de error del login es el mismo para usuario o contraseña. Todos los métodos de `AdminService` exigen rol de administrador, y `ViewNavigator` comprueba el rol antes de abrir cada vista. | SEC-01, SEC-02 y SEC-06 (corregidos), SEC-04 (aceptado) |
+| Secretos y credenciales | Contraseñas, claves API, tokens y credenciales en el código, la configuración o el repositorio | No hay claves API ni contraseñas reales en el repositorio: se buscaron `AIza`, `api_key=`, `password=`, `secret` y `token`. `.env` y `data/` están en `.gitignore`. La clave de Gemini va en una cabecera, no en la URL, y nunca se escribe en el log. | SEC-01 y SEC-03 (corregidos), SEC-05 (aceptado) |
+| Manejo de errores | Exposición de información interna o sensible | Los logs no registran contraseñas ni la clave API. La URL de MySQL se registra sin contraseña. | SEC-07 (corregido en parte) |
+| Dependencias y configuración | Versiones de las bibliotecas y configuraciones inseguras | Se revisaron las CVE conocidas de MySQL Connector 8.3.0, H2 2.2.224, Gson 2.10.1, jBCrypt 0.4, HikariCP, SLF4J y dotenv: **ninguna afecta a las versiones usadas**. | SEC-03 y SEC-10 (corregidos), SEC-12 (aceptado) |
+
+**No aplica**, por ser una aplicación de escritorio JavaFX sin servidor web: CSRF, cookies y tokens de sesión web, CORS, cabeceras HTTP y XSS en HTML. Tampoco hay deserialización de objetos Java, ejecución de comandos del sistema, `WebView` ni subida de ficheros. La pasarela de pago es simulada y no procesa datos de tarjetas.
+
 ## 4.3 Revisión de los hallazgos
 
 La evidencia de cada hallazgo se comprobó en el código original antes de decidir nada. A continuación, cada hallazgo con los 7 campos del enunciado y la decisión tomada.
@@ -237,7 +252,7 @@ La evidencia de cada hallazgo se comprobó en el código original antes de decid
 - **Revisión:** el agente revisó las CVE conocidas de cada dependencia (MySQL Connector, H2, Gson, jBCrypt…) y **no encontró ninguna aplicable** a las versiones usadas. Se marcó con certeza media o baja donde no estaba seguro, y se aceptó así.
 - **Decisión: aceptado como recomendación.** Añadir `dependency-check-maven` exige descargar y mantener actualizada en cada equipo la base de datos de vulnerabilidades del NVD, algo desproporcionado para esta entrega. SpotBugs + FindSecBugs sí se integró (Bloque 3).
 
-## 4.4 Errores y omisiones de la IA
+## 4.4 Errores, omisiones y posibles falsos positivos de la IA
 
 La IA acertó en lo importante: el hallazgo crítico (SEC-01) y el IDOR (SEC-02) eran reales, y no se encontró ningún hallazgo inventado. Todas las evidencias citadas existían en el código. Aun así, la revisión propia detectó:
 
@@ -246,12 +261,23 @@ La IA acertó en lo importante: el hallazgo crítico (SEC-01) y el IDOR (SEC-02)
 3. **Gravedades a matizar.** SEC-04 y SEC-05 se calificaron como Media. Para el uso previsto (puestos controlados de una tienda) se consideran limitaciones de la arquitectura más que vulnerabilidades de la implementación.
 4. **Algunas soluciones desproporcionadas.** Proponía un backend REST (SEC-04), `VERIFY_IDENTITY` por defecto (SEC-03) y OWASP Dependency-Check (SEC-12). Son correctas en abstracto, pero no encajan con el alcance ni con el entorno de la asignatura, así que se adaptaron o se dejaron como recomendación.
 
+### Posibles falsos positivos
+
+Ningún hallazgo resultó falso del todo: todas las evidencias citadas existían en el código. Pero al revisarlos, varios resultaron tener menos riesgo del que indicaba la IA, y no se trataron como vulnerabilidades:
+
+- **SEC-04 y SEC-05:** no son errores de implementación, sino consecuencias de la arquitectura de escritorio de dos capas que pide el proyecto. Se aceptan como limitaciones documentadas.
+- **SEC-11:** solo se podría dar con la **misma cuenta** usada a la vez en dos puestos. El dinero y las claves ya están protegidos por `UPDATE` condicionales y atómicos.
+- **SEC-12:** la IA no encontró ninguna CVE aplicable. Es una recomendación de mantenimiento, no una vulnerabilidad.
+- **SEC-09:** el riesgo era menor de lo que sugiere el nombre, porque la respuesta de la IA se filtra a ids del catálogo. Se corrigió igualmente, porque el coste era bajo.
+
+Además, los **10 avisos de inyección SQL** de SpotBugs + FindSecBugs (apartado 3.4) son falsos positivos. La auditoría de la IA y la revisión manual, llamada por llamada, llegaron a la misma conclusión: todo el SQL está parametrizado.
+
 ## 4.5 Verificación final
 
 Todas las correcciones de seguridad tienen al menos una prueba automática. La batería completa pasa y SpotBugs + FindSecBugs no da ningún aviso:
 
 ```
-[INFO] Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 199, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BugInstance size is 0
 [INFO] BUILD SUCCESS
 ```

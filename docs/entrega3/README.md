@@ -8,14 +8,14 @@ Revisión de calidad de la aplicación desarrollada en las entregas 1 y 2: prueb
 
 | Indicador | Antes (entrega 2) | Después (entrega 3) |
 |---|---|---|
-| Métodos de prueba | 30 | **125** (198 ejecuciones con las parametrizadas) |
+| Métodos de prueba | 30 | **126** (199 ejecuciones con las parametrizadas) |
 | Pruebas con Mockito | 0 | 5 clases, 83 ejecuciones |
-| Pruebas de integración (H2 en memoria) | 1 clase | 2 clases, 27 ejecuciones |
-| Cobertura de líneas del código de lógica (sin interfaz JavaFX) | 70,8 % | **84,2 %** |
+| Pruebas de integración (H2 en memoria) | 1 clase | 2 clases, 28 ejecuciones |
+| Cobertura de líneas del código de lógica (sin interfaz JavaFX) | 70,8 % | **85,5 %** |
 | Cobertura de ramas del código de lógica | 50,2 % | **70,7 %** |
 | Avisos de SpotBugs + FindSecBugs | 90 | **0** (12 avisos de 6 tipos corregidos en el código; el resto, falsos positivos justificados uno a uno) |
 | Defectos funcionales encontrados y corregidos | — | 2 (D-01 PEGI, D-02 comodines del buscador) |
-| Errores introducidos a propósito que detectan las pruebas | — | 5 de 5 |
+| Errores introducidos a propósito que detectan las pruebas | — | 6 de 6 |
 | Hallazgos de seguridad confirmados y corregidos | — | 8 de 12 (los otros 4 se documentan como riesgo aceptado) |
 
 ## Documentos

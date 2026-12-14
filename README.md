@@ -79,7 +79,7 @@ Las pruebas usan una base de datos **H2 en memoria** (`DB_URL` en el `pom.xml`).
 
 | Qué | Comando | Resultado |
 |---|---|---|
-| Ejecutar todas las pruebas (198) | `mvn test` | Informe de cobertura JaCoCo en `target/site/jacoco/index.html` |
+| Ejecutar todas las pruebas (199) | `mvn test` | Informe de cobertura JaCoCo en `target/site/jacoco/index.html` |
 | Una sola clase de prueba | `mvn test -Dtest=TiendaServiceTest` | |
 | Análisis estático (SpotBugs + FindSecBugs) | `mvn compile spotbugs:check` | Falla si hay avisos sin justificar. Informe en `target/reports/spotbugs.html` |
 | Ver los avisos en la interfaz de SpotBugs | `mvn compile spotbugs:gui` | |

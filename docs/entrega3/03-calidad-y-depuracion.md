@@ -37,16 +37,32 @@ La prueba parametrizada `IaServiceTest.pegiNoOficialNuncaSeRebajaPorDebajoDeLoIn
 
 **Impacto:** PEGI indica una **edad mínima**. Si la IA dice "a partir de 17 años" y la tienda publica PEGI 16, un juego para adultos se muestra como apto para menores de 17. Es un error de cumplimiento normativo, no solo estético.
 
-### Paso 2. La IA analiza las posibles causas (sin modificar el código)
+### Paso 2. Recopilar el contexto y el mensaje de error
 
-Se le dio a la IA la prueba fallida y el método, y se le pidió **solo** un análisis de causas, sin tocar ningún fichero. Propuso dos hipótesis:
+Antes de pedir ayuda a la IA se reunió todo lo necesario para analizar el fallo:
+
+- **Mensajes de error** de la ejecución (los 3 casos que fallan):
+  ```
+  IaServiceTest.pegiNoOficialNuncaSeRebajaPorDebajoDeLoIndicado:147 expected: <7> but was: <3>
+  IaServiceTest.pegiNoOficialNuncaSeRebajaPorDebajoDeLoIndicado:147 expected: <16> but was: <12>
+  IaServiceTest.pegiNoOficialNuncaSeRebajaPorDebajoDeLoIndicado:147 expected: <18> but was: <16>
+  ```
+- **Dónde se usa el método:** `IaService.autocompletarFicha` lee la edad del JSON de Gemini (`int pegi = pegiOficialMasCercano(o.get("pegi").getAsInt());`) y la pone en el formulario de alta de juegos del administrador.
+- **La regla de negocio:** solo existen las clasificaciones 3, 7, 12, 16 y 18 (`ReglasNegocio.PEGI_VALIDOS`), y cada una indica la edad **mínima** recomendada.
+- **Datos de la prueba:** los 11 valores de entrada y los resultados esperados (apartado 2.3, P11).
+
+No se compartió con la IA ninguna clave de Gemini ni ningún dato real: solo el método, la prueba y los mensajes.
+
+### Paso 3. La IA analiza las posibles causas (sin modificar el código)
+
+Se le dio a la IA ese contexto y se le pidió **solo** un análisis de causas, sin tocar ningún fichero. Propuso dos hipótesis:
 
 | Hipótesis | Explicación de la IA |
 |---|---|
 | H1. Criterio equivocado | "Más cercano" es un criterio simétrico; para una edad mínima el ajuste solo puede ser hacia arriba. |
 | H2. Desempate a la baja | Con `<` estricto, ante dos clasificaciones a la misma distancia (17 está a 1 de 16 y de 18) se queda la que se encontró primero, que es la menor. |
 
-### Paso 3. Verificar la causa real
+### Paso 4. Identificar y comprobar la causa real
 
 No se aceptó la primera explicación sin más. Cada hipótesis se comprobó por separado:
 
@@ -61,11 +77,11 @@ No se aceptó la primera explicación sin más. Cada hipótesis se comprobó por
   4 y 13 no están en un empate: 3 está más cerca de 4 que 7, y 12 más cerca de 13 que 16. El experimento se deshizo después.
 - **H1 confirmada:** el problema está en el criterio "más cercano" en sí. Corregir solo el desempate habría dejado el defecto a medias, y la prueba lo demostró.
 
-### Paso 4. Propuesta de corrección
+### Paso 5. Solicitar una propuesta de corrección
 
-Elegir la **primera clasificación oficial mayor o igual** que el valor (redondeo hacia arriba). Por encima de 18 queda en 18 y por debajo de 3, en 3. El método se renombra para que el nombre describa lo que hace.
+Con la causa ya confirmada, se pidió a la IA una propuesta. Planteó elegir la **primera clasificación oficial mayor o igual** que el valor (redondeo hacia arriba): por encima de 18 queda en 18 y por debajo de 3, en 3. También propuso renombrar el método para que el nombre describa lo que hace. Se aceptó la propuesta. La alternativa de cambiar solo el desempate ya había quedado descartada en el paso 4.
 
-### Paso 5. Aplicar la corrección
+### Paso 6. Aplicar la solución
 
 [IaService.java](../../src/main/java/com/pablo/gamestore/service/IaService.java):
 
@@ -84,7 +100,7 @@ static int ajustarAPegiOficial(int valor) {
 }
 ```
 
-### Paso 6. Volver a ejecutar las pruebas
+### Paso 7. Ejecutar de nuevo las pruebas
 
 Las 11 combinaciones de la prueba parametrizada pasan: los oficiales no cambian, 0 y −5 → 3, 4 → 7, 13 → 16, 17 → 18 y 21 → 18. La batería completa también:
 
@@ -92,15 +108,13 @@ Las 11 combinaciones de la prueba parametrizada pasan: los oficiales no cambian,
 [INFO] Tests run: 116, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-### Paso 7. Prevención
-
 La prueba queda en la batería como prueba de regresión. Además, en la auditoría del Bloque 4 la IA dio por correcto este mismo método ("se ajusta al PEGI más cercano"). Es un buen ejemplo de por qué sus conclusiones hay que contrastarlas con pruebas.
 
 ---
 
 ## 3.2 Defecto D-02: buscar `%` o `_` devuelve todo el catálogo
 
-### Paso 1. Reproducir
+### Paso 1. Reproducir el error
 
 El buscador (plan B cuando la IA no está disponible) mete el texto del usuario en un `LIKE`:
 
@@ -113,19 +127,30 @@ La prueba de integración `BusquedaCatalogoIntegracionTest` crea un juego llamad
 
 **Impacto:** resultados erróneos al buscar títulos que contienen esos caracteres ("100%", "mod_kit"), y un buscador que no hace caso al usuario. **No** es una inyección SQL: la consulta está parametrizada y el valor no puede salir del `LIKE`. Es un error funcional.
 
-### Paso 2. Análisis de la IA
+### Paso 2. Recopilar el contexto y el mensaje de error
+
+- **Mensajes de error:**
+  ```
+  BusquedaCatalogoIntegracionTest.elPorcentajeSeBuscaLiteralmente:78 expected: <[8]> but was: <[7, 5, 8, 4, 2, 3, 6, 1, 9]>
+  BusquedaCatalogoIntegracionTest.elGuionBajoSeBuscaLiteralmente:85 expected: <[9]> but was: <[7, 5, 8, 4, 2, 3, 6, 1, 9]>
+  ```
+- **Código implicado:** `VideojuegoDAOImpl.buscar` (fragmento del paso 1).
+- **Datos de la prueba:** 9 juegos en la BBDD de prueba (los 7 de `data.sql` más "Completo al 100%" y "mod_kit") y las búsquedas `%`, `100%` y `_`.
+- **Entorno:** las pruebas usan H2 en modo MySQL y la aplicación, MySQL 8. La corrección tenía que funcionar igual en los dos.
+
+### Paso 3. La IA analiza las posibles causas (sin modificar el código)
 
 La IA identificó que `%` y `_` son comodines de `LIKE` y que el parámetro de `PreparedStatement` los protege como **valor**, pero no impide que la BBDD los interprete **dentro del patrón**. Para escaparlos señaló un riesgo: la barra invertida (`\`), el escape habitual, no se comporta igual en MySQL que en H2.
 
-### Paso 3. Verificar la causa
+### Paso 4. Identificar y comprobar la causa real
 
 Se confirmó en las pruebas: el patrón generado para `%` era `%%%`, que en `LIKE` coincide con cualquier cadena. Se comprobó también el riesgo señalado: en MySQL la barra invertida ya tiene significado especial dentro de los literales de texto y en H2 no, así que con `\` el resultado dependería de la BBDD y las pruebas (H2) no garantizarían el comportamiento en producción (MySQL).
 
-### Paso 4. Propuesta
+### Paso 5. Solicitar una propuesta de corrección
 
-Escapar `!`, `%` y `_` con un carácter de escape explícito y neutro (`!`), declarado con `ESCAPE '!'` en cada `LIKE`. Así funciona igual en MySQL y en H2. Además, se usa `toLowerCase(Locale.ROOT)` (lo pedía también SpotBugs, apartado 3.4).
+La IA propuso escapar `!`, `%` y `_` con un carácter de escape explícito y neutro (`!`), declarado con `ESCAPE '!'` en cada `LIKE`. Así funciona igual en MySQL y en H2. Además, se usa `toLowerCase(Locale.ROOT)` (lo pedía también SpotBugs, apartado 3.4).
 
-### Paso 5. Aplicar
+### Paso 6. Aplicar la solución
 
 [VideojuegoDAOImpl.java](../../src/main/java/com/pablo/gamestore/dao/jdbc/VideojuegoDAOImpl.java):
 
@@ -139,7 +164,7 @@ static String escaparLike(String texto) {
 }
 ```
 
-### Paso 6. Volver a ejecutar
+### Paso 7. Ejecutar de nuevo las pruebas
 
 Las 5 pruebas del buscador pasan, y con ellas toda la batería (`Tests run: 116, Failures: 0`). Se comprobó también que las búsquedas normales (sin comodines, sin distinguir mayúsculas, con filtros combinados) siguen funcionando.
 
@@ -147,7 +172,7 @@ Las 5 pruebas del buscador pasan, y con ellas toda la batería (`Tests run: 116,
 
 ## 3.3 ¿Detectan errores las pruebas? Experimento de mutación
 
-Para comprobar que la batería no solo ejecuta código sino que **detecta** errores, se introdujeron a mano 5 errores típicos, uno cada vez, sobre una copia de seguridad del fichero. Después se restauró el original. Se usó la batería de ese momento (186 ejecuciones).
+Para comprobar que la batería no solo ejecuta código sino que **detecta** errores, se introdujeron a mano 6 errores típicos, uno cada vez, sobre una copia de seguridad del fichero. Después se restauró el original. M1 a M5 se ejecutaron con la batería de ese momento (186 ejecuciones). M6 se hizo después de añadir la prueba de presupuestos (apartado 2.7), con su clase de integración.
 
 | Mutante | Cambio introducido | Pruebas que fallaron |
 |---|---|---|
@@ -156,8 +181,9 @@ Para comprobar que la batería no solo ejecuta código sino que **detecta** erro
 | M3 | Canje: `<` → `<=` (exige más de 100 puntos) | 2: `CalculadoraImportesTest.conExactamenteCienPuntosSePuedeCanjear`, `…elDescuentoNuncaDejaElTotalEnNegativo` |
 | M4 | `exigirCliente` sin comprobar el id (reabre SEC-02) | 3: `SeguridadCorreccionesTest.exigirClienteCompruebaElId`, `TiendaServiceTest.noSePuedeComprarEnNombreDeOtroCliente`, prueba de integración |
 | M5 | Sanción invertida (`!sancionar`) | 5: 3 en `VencimientoServiceTest` y 2 en `ReglasNegocioIntegracionTest` |
+| M6 | El presupuesto de reactivación no suma el recargo por retraso | 1: `ReglasNegocioIntegracionTest.elPresupuestoQueVeElClienteCoincideConLoQueSeCobra` (`expected: <3.00> but was: <0.00>`) |
 
-**5 de 5 mutantes detectados.** M2 y M3 son justo errores de límite (`<` frente a `<=`); los detectan las pruebas de valores límite que la IA propuso en el Bloque 1.
+**6 de 6 mutantes detectados.** M2 y M3 son justo errores de límite (`<` frente a `<=`); los detectan las pruebas de valores límite que la IA propuso en el Bloque 1.
 
 ---
 

@@ -62,6 +62,20 @@ Origen: **Propio** = diseñado a partir de los requisitos · **IA** = propuesto 
 | CP25 | F3 IA | L | La IA devuelve un PEGI no oficial: 4, 13, 17, 0, 21 | Nunca queda por debajo de lo indicado: 7, 16, 18, 3, 18 | `IaServiceTest.pegiNoOficialNuncaSeRebajaPorDebajoDeLoIndicado` | IA (**detectó D-01**) |
 | CP26 | F4 Buscador | L | Buscar `%` o `_` | Solo los juegos que contienen ese carácter | `BusquedaCatalogoIntegracionTest.elPorcentajeSeBuscaLiteralmente`, `…elGuionBajoSeBuscaLiteralmente` | IA (**detectó D-02**) |
 | CP27 | F4 Buscador | L | Género RPG con precio mínimo = precio máximo = 29,99 € | Aparece solo *The Witcher 3* (29,99 €): los límites son inclusivos | `BusquedaCatalogoIntegracionTest.filtrosCombinadosConLimitesIncluidos` | Propio |
+| CP28 | F2 Compra | N | Comprar o alquilar un título del que el cliente ya tiene licencia (RN-06): juego de 29,99 € ya comprado | Se rechazan la segunda compra y el alquiler; el cliente conserva sus 29 puntos y una sola clave asignada | `ReglasNegocioIntegracionTest.compraAsignaClaveSumaPuntosYNoPermiteDuplicado` | Propio |
+| CP29 | F2 Alquiler | O | El cliente sancionado `cliente_moroso` intenta alquilar | Se rechaza con un mensaje que cita RN-03 | `ReglasNegocioIntegracionTest.clienteSancionadoNoPuedeAlquilar` | Propio |
+| CP30 | F2 Renovación | P | Presupuesto de prórroga (2 semanas a 4,50 € con canje) y de reactivación (30 h tarde) | El importe presupuestado (4,00 € y 7,50 €) es exactamente el que se cobra | `ReglasNegocioIntegracionTest.elPresupuestoQueVeElClienteCoincideConLoQueSeCobra` | Análisis de JaCoCo |
+
+### Situaciones que pide el enunciado y casos que las cubren
+
+| Situación | Casos |
+|---|---|
+| Entradas válidas e inválidas | CP01, CP02, CP10, CP23 |
+| Campos vacíos o valores nulos | CP03 (usuario nulo, vacío y en blanco), CP24 (respuesta vacía de la IA) |
+| Valores mínimos y máximos | CP04, CP07, CP13, CP15, CP17, CP18, CP25, CP27 |
+| Datos duplicados | CP05 (correo), CP28 (licencia del mismo título), CP23 (ids repetidos de la IA) |
+| Operaciones no permitidas | CP06 (registrarse como admin), CP22 (operar en la cuenta de otro), CP29 (cliente sancionado) |
+| Situaciones excepcionales propias de la aplicación | CP09 (fallo de BBDD), CP12 (concurrencia), CP20 (fallo parcial en vencimientos), CP24 (IA sin respuesta) |
 
 ## 1.4 Casos propuestos por la IA y decisión tomada
 
