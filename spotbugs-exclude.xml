@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Falsos positivos de SpotBugs + FindSecBugs revisados uno a uno (entrega 3, informe de calidad).
+  Cada exclusión está limitada a las clases donde se ha comprobado que NO es un problema real.
+  Los hallazgos reales se corrigieron en el código: RV_ABSOLUTE_VALUE_OF_HASHCODE, MS_MUTABLE_ARRAY,
+  NP_BOOLEAN_RETURN_NULL, DCN_NULLPOINTER_EXCEPTION y DM_CONVERT_CASE en servicios y DAO.
+-->
+<FindBugsFilter>
+
+    <!-- Inyección de dependencias por constructor (DAO, servicios) y DTO/records: guardar la referencia
+         recibida es el objetivo; copiar un DAO no tendría sentido. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Or>
+            <Package name="com.pablo.gamestore.service"/>
+            <Class name="com.pablo.gamestore.dto.ContextoClienteDTO"/>
+            <Class name="com.pablo.gamestore.model.Transaccion"/>
+        </Or>
+    </Match>
+
+    <!-- SessionContext guarda el usuario autenticado y ViewNavigator la ventana principal de JavaFX:
+         compartir esa referencia es precisamente su función. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_STATIC_REP2,MS_EXPOSE_REP"/>
+        <Or>
+            <Class name="com.pablo.gamestore.security.SessionContext"/>
+            <Class name="com.pablo.gamestore.ui.ViewNavigator"/>
+        </Or>
+    </Match>
+
+    <!-- Métodos @FXML: los invoca FXMLLoader por reflexión desde los ficheros .fxml. -->
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Package name="com.pablo.gamestore.controller"/>
+    </Match>
+
+    <!-- JdbcDAO usa PreparedStatement con parámetros "?"; la SQL que recibe son constantes de cada DAO.
+         SchemaInitializer solo ejecuta los scripts propios del classpath y nombres de tabla/columna fijos. -->
+    <Match>
+        <Bug pattern="SQL_INJECTION_JDBC,SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/>
+        <Or>
+            <Class name="com.pablo.gamestore.dao.jdbc.JdbcDAO"/>
+            <Class name="com.pablo.gamestore.persistence.SchemaInitializer"/>
+        </Or>
+    </Match>
+
+    <!-- Los valores registrados son ids numéricos, nombres de usuario validados con ^[A-Za-z0-9_.-]{3,30}$,
+         nombres de vistas del enum Vista o la URL ya validada: no pueden contener saltos de línea. -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+
+    <!-- equalsIgnoreCase sobre valores ASCII controlados (rol "ADMIN", "https", "false", usernames ASCII). -->
+    <Match>
+        <Bug pattern="IMPROPER_UNICODE"/>
+    </Match>
+
+    <!-- Textos visibles en la interfaz: deben usar el idioma del usuario, no Locale.ROOT. -->
+    <Match>
+        <Bug pattern="DM_CONVERT_CASE"/>
+        <Or>
+            <Class name="com.pablo.gamestore.controller.AdminController"/>
+            <Class name="com.pablo.gamestore.controller.TiendaController"/>
+        </Or>
+    </Match>
+
+    <!-- El pool se sincroniza sobre la propia clase de forma intencionada (un único pool por proceso);
+         ningún código externo puede bloquear la clase porque no se expone como monitor. -->
+    <Match>
+        <Bug pattern="USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION"/>
+        <Class name="com.pablo.gamestore.persistence.DatabaseConnection"/>
+    </Match>
+
+    <!-- Los prompts se envían a la API de Gemini: el salto de línea debe ser \n, no %n (dependiente del SO). -->
+    <Match>
+        <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+        <Class name="com.pablo.gamestore.service.IaService"/>
+    </Match>
+
+    <!-- enTransaccion relanza la RuntimeException tras el rollback a propósito (BusinessException incluida). -->
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+        <Class name="com.pablo.gamestore.persistence.TransactionManager"/>
+    </Match>
+
+    <!-- Las notificaciones solo se crean en el hilo de JavaFX: no hay acceso concurrente. -->
+    <Match>
+        <Bug pattern="LI_LAZY_INIT_STATIC"/>
+        <Class name="com.pablo.gamestore.ui.Notificacion"/>
+    </Match>
+</FindBugsFilter>

@@ -17,6 +17,14 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.2</javafx.version>
+        <!-- Versiones de las herramientas de pruebas y calidad (todas compatibles con JDK 21-27) -->
+        <junit.version>5.14.5</junit.version>
+        <mockito.version>5.25.0</mockito.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <spotbugs.plugin.version>4.10.5.0</spotbugs.plugin.version>
+        <findsecbugs.version>1.14.0</findsecbugs.version>
+        <!-- JaCoCo rellena argLine con su agente; vacío por defecto si se salta JaCoCo -->
+        <argLine></argLine>
     </properties>
 
     <dependencies>
@@ -87,11 +95,25 @@
             <version>3.0.0</version>
         </dependency>
 
-        <!-- Pruebas -->
+        <!-- Pruebas: JUnit 5 (incluye @ParameterizedTest) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>5.10.2</version>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Pruebas: Mockito para simular DAOs, la conexión y el cliente de Gemini -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>${mockito.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -105,15 +127,83 @@
                 <version>3.13.0</version>
             </plugin>
 
+            <!-- Expone la ruta del jar de Mockito como propiedad para cargarlo como agente Java
+                 (en JDK 21+ cargar agentes en caliente está desaconsejado y genera avisos) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.11.0</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- Los tests usan una base de datos H2 en memoria aislada (nunca tocan la BBDD real) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
+                <version>3.5.6</version>
                 <configuration>
+                    <!-- @{argLine} = agente de JaCoCo; después, el agente de Mockito -->
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off -Dfile.encoding=UTF-8</argLine>
                     <systemPropertyVariables>
                         <DB_URL>jdbc:h2:mem:gamestore_test;MODE=MySQL;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1</DB_URL>
+                        <!-- Contraseñas SOLO para la BBDD en memoria de los tests (no son las de ningún entorno real) -->
+                        <ADMIN_PASSWORD>Admin#Pruebas2026</ADMIN_PASSWORD>
+                        <DEMO_PASSWORD>Demo#Pruebas2026</DEMO_PASSWORD>
+                        <LUDOKEY_DEMO>true</LUDOKEY_DEMO>
+                        <!-- Los perfiles guardados de los tests no tocan los del equipo -->
+                        <PERFILES_FILE>${project.build.directory}/test-perfiles-guardados.properties</PERFILES_FILE>
                     </systemPropertyVariables>
+                </configuration>
+            </plugin>
+
+            <!-- Cobertura: mvn test genera el informe en target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>preparar-agente</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>informe</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Análisis estático: mvn compile spotbugs:check (informe en target/reports/spotbugs.html)
+                 Incluye el plugin FindSecBugs para detectar problemas de seguridad -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>${spotbugs.plugin.version}</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Low</threshold>
+                    <htmlOutput>true</htmlOutput>
+                    <xmlOutput>true</xmlOutput>
+                    <!-- Falsos positivos revisados y justificados uno a uno -->
+                    <excludeFilterFile>${project.basedir}/spotbugs-exclude.xml</excludeFilterFile>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.h3xstream.findsecbugs</groupId>
+                            <artifactId>findsecbugs-plugin</artifactId>
+                            <version>${findsecbugs.version}</version>
+                        </plugin>
+                    </plugins>
                 </configuration>
             </plugin>
 
