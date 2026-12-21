@@ -84,7 +84,15 @@ Las pruebas usan una base de datos **H2 en memoria** (`DB_URL` en el `pom.xml`).
 | Análisis estático (SpotBugs + FindSecBugs) | `mvn compile spotbugs:check` | Falla si hay avisos sin justificar. Informe en `target/reports/spotbugs.html` |
 | Ver los avisos en la interfaz de SpotBugs | `mvn compile spotbugs:gui` | |
 
-> Si `mvn` no está en el `PATH`, IntelliJ IDEA incluye uno en `plugins/maven-plugin/lib/maven3/bin/mvn`. En VS Code / Antigravity, las pruebas también se pueden lanzar desde la vista *Testing*.
+> Si `mvn` no está en el `PATH`, IntelliJ IDEA incluye uno en `plugins/maven-plugin/lib/maven3/bin/mvn`.
+
+**Sin terminal (VS Code / Antigravity):**
+
+- Todas las pruebas: vista *Testing* (icono del matraz) → *Run Tests*.
+- Una clase o una sola prueba: el círculo del margen junto a la línea de la clase o del método.
+- `.vscode/settings.json` da a estas ejecuciones la misma configuración que el `pom.xml` (H2 en memoria), así que tampoco tocan datos reales.
+- El informe de JaCoCo solo lo genera Maven: panel *Maven* → *Lifecycle* → *test*.
+- Ni el ▷ de arriba a la derecha ni F5 lanzan las pruebas: arrancan la aplicación.
 
 Organización de las pruebas (`src/test/java`):
 
